@@ -1,50 +1,42 @@
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
 import { RxCross2 } from "react-icons/rx";
 
 interface SearchBarProps {
-  searchText: string;
-  setSearchText: (text: string) => void;
-  searchParams: URLSearchParams;
-  setSearchParams: (params: URLSearchParams) => void;
+  searchText: string;               // valor actual (viene de la URL)
+  onSearch: (text: string) => void; // se llama con debounce al escribir
 }
 
-export default function SearchBar({ searchText = "", setSearchText, searchParams, setSearchParams }: SearchBarProps) {
+const DEBOUNCE_MS = 400;
+
+export default function SearchBar({ searchText = "", onSearch }: SearchBarProps) {
   const inputRef = useRef<HTMLInputElement>(null);
-  const timeOutRef = useRef<NodeJS.Timeout | null>(null); // Ref to store the timeout ID for debouncing
+  const timeOutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // Si la URL cambia desde fuera (botón atrás, enlace), reflejarlo en el input.
+  useEffect(() => {
+    if (inputRef.current && inputRef.current.value.trim() !== searchText) {
+      inputRef.current.value = searchText;
+    }
+  }, [searchText]);
+
+  useEffect(() => () => {
+    if (timeOutRef.current) clearTimeout(timeOutRef.current);
+  }, []);
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const inputText = e.target.value;
-
-    // Debounce the parent state update
-    if (timeOutRef.current) {
-      clearTimeout(timeOutRef.current);
-    }
-    timeOutRef.current = setTimeout(() => {
-      const NewParams = new URLSearchParams(searchParams.toString());
-      if (inputText === "") {
-        NewParams.delete("title");
-      }else{
-        NewParams.set("title", inputText);
-      }
-      setSearchParams(NewParams);
-      setSearchText(inputText);
-    }, 500);
+    const inputText = e.target.value.trim();
+    if (timeOutRef.current) clearTimeout(timeOutRef.current);
+    timeOutRef.current = setTimeout(() => onSearch(inputText), DEBOUNCE_MS);
   };
 
   const handleInputClear = () => {
-    setSearchText("");
-    const NewParams = new URLSearchParams(searchParams.toString());
-    NewParams.delete("title");
-    setSearchParams(NewParams);
-    
+    if (timeOutRef.current) clearTimeout(timeOutRef.current);
+    onSearch("");
     if (inputRef.current) {
       inputRef.current.value = "";
       inputRef.current.focus();
     }
-
-  }
-
-  
+  };
 
   return (
     <label
@@ -52,13 +44,14 @@ export default function SearchBar({ searchText = "", setSearchText, searchParams
         >
 
         <input
-        type="text"
+        type="search"
         autoFocus
-        className="text-white bg-transparent rounded-full outline-none w-full px-1"
+        className="text-white bg-transparent rounded-full outline-none w-full px-1 [&::-webkit-search-cancel-button]:hidden"
         defaultValue={searchText}
         onChange={handleInputChange}
         ref={inputRef}
         placeholder="Type something to find..."
+        aria-label="Search tools"
         />
 
         <RxCross2

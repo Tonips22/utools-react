@@ -7,6 +7,7 @@ import Button from "@components/Button.jsx";
 import Modal from "@components/Modal.jsx";
 import { supabase } from '@lib/supabase.js'
 import Post from "@components/Post.jsx";
+import { safeUrl } from "@lib/url.js";
 
 export default function PostForm({ isNewPost = true, setActiveForm, postId = null, onPostCreated, onPostUpdated }) {
   const user = useAuthStore((state) => state.user);
@@ -120,6 +121,10 @@ export default function PostForm({ isNewPost = true, setActiveForm, postId = nul
       addToast({ title: "Incomplete fields", description: "Fill in all fields and choose a category", color: "warning" });
       return;
     }
+    if (!safeUrl(link)) {
+      addToast({ title: "Invalid link", description: "Enter a valid http(s) URL, e.g. https://example.com", color: "warning" });
+      return;
+    }
     if (isNewPost && !imageFile) {
       addToast({ title: "Image required", description: "Upload a .webp image", color: "warning" });
       return;
@@ -181,7 +186,7 @@ export default function PostForm({ isNewPost = true, setActiveForm, postId = nul
       }
 
       if (isNewPost) {
-        await userCreatePost(title, description, link, imageToUse, user.id, selectedCategoryIds);
+        await userCreatePost(title, description, safeUrl(link), imageToUse, user.id, selectedCategoryIds);
         addToast({ title: "Post created", description: "Post created successfully", color: "success" });
         
         // Callback para refrescar la lista de posts
@@ -192,7 +197,7 @@ export default function PostForm({ isNewPost = true, setActiveForm, postId = nul
         const updatedFields = {
           titulo: title,
           descripcion: description,
-          enlace: link,
+          enlace: safeUrl(link),
           estado: "pending"
         };
 

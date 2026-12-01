@@ -1,26 +1,12 @@
 import { supabase } from '@lib/supabase.js'
 
-// Obtener todos los posts publicados (paginado)
-export async function getAllPosts(page = 1, limit = 12, orderBy = "alphabetical-az", state = "published") {
-  const offset = (page - 1) * limit;
-
-  const { data, error } = await supabase
-    .from("posts")
-    .select("*, post_categories(categories(nombre, color))")
-    .eq("estado", state)
-    .order("titulo", { ascending: orderBy === "alphabetical-az" })
-    .range(offset, offset + limit - 1);
-
-  if (error) throw error;
-  return data;
-}
-
 // Obtener posts de un usuario específico
 export const getUserPosts = async (userId, state = "all") => {
   let query = supabase
     .from("posts")
     .select(`*, post_categories( categories (nombre, color) )`)
-    .eq("usuario_id", userId);
+    .eq("usuario_id", userId)
+    .order("created_at", { ascending: false });
 
   // Si se especifica estado, traer todos los posts del usuario con filtro por estado
   if (state && state !== "all") {
@@ -48,51 +34,38 @@ export const getUserPostsCount = async (userId, state = "all") => {
   return count;
 }
 
-export async function getSearchedPosts(searchTerm, page = 1, limit = 24, orderBy = "alphabetical-az", state, categories = []) {
-  if (limit === -1) {
-    limit = 1000000; // un número grande para traer todos los ítems
-  }
-  const offset = (page - 1) * limit;
+// Búsqueda paginada en servidor (RPC public.search_posts).
+// Devuelve { posts, total }. Las categorías se filtran con lógica AND.
+export async function searchPosts({
+  term = "",
+  categories = [],
+  orderBy = "alphabetical-az",
+  page = 0,
+  pageSize = 24,
+  state = "published",
+  signal,
+} = {}) {
+  const from = page * pageSize;
+  const to = from + pageSize - 1;
+  const ascending = orderBy !== "alphabetical-za";
+  const cats = [...new Set(categories.map((c) => c.toLowerCase()))];
 
-  // Construir query base
   let query = supabase
-    .from("posts")
-    .select("*, post_categories(categories(nombre, color))")
-    // .eq("estado", state);
+    .rpc("search_posts", { p_term: term, p_categories: cats }, { count: "exact" })
+    .select("*, post_categories(categories(nombre, color))");
 
-    if (state) {
-      query = query.eq("estado", state);
-    }
+  if (state) query = query.eq("estado", state);
 
-  // Filtrar por título si hay searchTerm
-  if (searchTerm && searchTerm.trim() !== "") {
-    query = query.ilike("titulo", `%${searchTerm}%`);
-  }
+  query = query
+    .order("titulo", { ascending })
+    .order("id", { ascending: true }) // desempate estable para que range() no repita ni salte posts
+    .range(from, to);
 
-  // Ordenar
-  query = query.order("titulo", { ascending: orderBy === "alphabetical-az" });
+  if (signal) query = query.abortSignal(signal);
 
-  // Si hay categorías, necesitamos traer todos y filtrar en cliente (AND)
-  if (categories.length > 0) {
-    const { data, error } = await query;
-    if (error) throw error;
-
-    // Filtrar: el post debe tener TODAS las categorías (AND)
-    const filtered = data.filter(post =>
-      categories.every(catName =>
-        post.post_categories.some(rel =>
-          rel.categories?.nombre.toLowerCase() === catName.toLowerCase()
-        )
-      )
-    );
-
-    return filtered.slice(offset, offset + limit);
-  }
-
-  // Sin categorías, aplicar paginación directa
-  const { data, error } = await query.range(offset, offset + limit - 1);
+  const { data, count, error } = await query;
   if (error) throw error;
-  return data;
+  return { posts: data ?? [], total: count ?? 0 };
 }
 
 export const getPostById = async (postId) => {
