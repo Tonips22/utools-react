@@ -149,17 +149,19 @@ Se eliminan: landing de marketing, `/search` (redirige a `/`), `/dashboard/*` (r
 
 Resultado: cambiar la BD = `pnpm db:new x` → escribir SQL → `pnpm db:reset` (probar en local) → PR → `pnpm db:push`. Se acabó el SQL Editor.
 
-### Fase 1 · Modelo de datos v2 — expand (M)
-Una migración aditiva, compatible con el frontend actual:
-- **Hallazgos de la migración base (Fase 0):** el check de `estado` admite `'refused'` pero el frontend usa `'rejected'` → unificar en el enum; hay 3 funciones para crear perfiles (`auto_create_profiles`, `handle_auth_user_insert`, `handle_new_user`) y solo una se usa → borrar las otras; `posts.created_at` es `timestamp` sin zona → `timestamptz`; los GRANT a `anon` incluyen `TRUNCATE`/`DELETE` (RLS los frena, pero sobran) → dejar solo lo necesario.
-- `categories`: `slug` único, `icon`, `description`, `sort_order`; insertar las nuevas (AI, Libraries, Inspiration, Dev Tools); renombrar *Optimization*/*API*; fusionar Hosting+Deployment.
-- `posts`: `click_count int default 0`, `featured bool default false`, `published_at`, `updated_at` (trigger), `reviewed_by`, `rejection_reason`, `favicon`, `thumbnail` (400 px), `url_normalized` + índice único (detección de duplicados).
-- `status` como enum `post_status ('pending','published','rejected')`.
-- `post_categories`: FKs `on delete cascade` + trigger "máximo 3 categorías".
-- Checks de longitud (título ≤ 60, descripción ≤ 280) y máximo 5 posts `pending` por usuario.
-- RPC `register_click(p_post_id)` y RPC `review_post(p_id, p_status, p_reason)` (solo admin, rellena `reviewed_by`, `published_at`).
-- Script de **limpieza de datos**: espacios en títulos, Uicons, Haikei y reasignación de categorías (te paso la tabla de reasignaciones para que la valides antes).
-- Decisión pendiente: **renombrar columnas a inglés** (`title`, `url`, `description`, `image`, `status`, `user_id`, `name`). Recomendado, pero va en la Fase 7 (contract), cuando el frontend viejo ya no exista.
+### Fase 1 · Modelo de datos v2 — expand (M) ✅
+Migración `20261201200729_data_model_v2.sql`, aditiva y compatible con el frontend actual (probada aplicándola sobre una copia de los datos de producción):
+- Limpieza: borradas `auto_create_profiles` y `handle_new_user`; permisos mínimos (`anon` solo `SELECT`, sin `TRUNCATE`/`TRIGGER`/`REFERENCES`).
+- Datos: títulos recortados, *Kaikei* → *Haikei*, URL de Uicons corregida, `'refused'` → `'rejected'`.
+- `posts`: `created_at` a `timestamptz`, `updated_at` (solo cambia con el contenido, no con los clics), `published_at`, `reviewed_at`, `reviewed_by`, `rejection_reason`, `click_count`, `featured`, `favicon`, `thumbnail`, `url_key` (columna generada + índice único → sin duplicados).
+- Checks: título 1–80, descripción ≤ 300, motivo ≤ 500; se valida `posts_enlace_http`.
+- `categories`: `slug`, `icon` (nombre de Lucide), `description`, `sort_order`; las 17 definitivas. Recategorización en `docs/RECATEGORIZACION.md`.
+- Triggers: máximo 3 categorías por post, máximo 5 pendientes por usuario, campos de moderación protegidos para no-admins, `reviewed_by`/`reviewed_at`/`published_at` automáticos cuando el admin cambia el estado. **No hace falta RPC `review_post`**: el admin hace un `update` normal y el trigger registra la revisión.
+- RPC `register_click(post_id)` (anon y autenticados, solo posts publicados).
+- Tabla `bookmarks` (favoritos) con RLS: cada uno solo ve y gestiona los suyos.
+- Tests: `supabase/tests/database/data_model.test.sql` (21) + `security.test.sql` (12).
+- **Movido a la Fase 7:** `estado` como enum y el renombrado de columnas a inglés (las políticas dependen de la columna; se hace todo junto cuando el frontend viejo ya no exista).
+- **Movido a la Fase 6:** email al admin con posts pendientes (Database Webhook + Edge Function + Resend).
 
 ### Fase 2 · Arquitectura frontend (M)
 - **TypeScript en todo** con los tipos generados por `db:types`.
