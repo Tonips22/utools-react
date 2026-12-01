@@ -4,7 +4,7 @@ export default function Privacy() {
 
             <h1 className="font-primary text-8xl" id="header">Privacy Policy</h1>
 
-            <p>At Utools, accessible from <a className="hoverable text-pink" href="https://utools-agt.vercel.app/">https://utools-agt.vercel.app</a>, the privacy of our users is our priority. This Privacy Policy explains how we collect, use, store, and protect your personal information when you use our web application.</p>
+            <p>At Utools, accessible from <a className="hoverable text-pink" href="https://utools.tonygt.dev/">https://utools.tonygt.dev</a>, the privacy of our users is our priority. This Privacy Policy explains how we collect, use, store, and protect your personal information when you use our web application.</p>
 
             <section className="flex flex-col gap-4">
                 <h2 className="text-2xl">1. Information We Collect</h2>
@@ -195,7 +195,7 @@ export default function Privacy() {
                 <p>If you have any questions about this Privacy Policy or our data practices, please contact us:</p>
                 <ul className="list-disc list-inside pl-4 marker:text-pink">
                     <li>Email: <a className="hoverable text-pink" href="mailto:tonnigt22@gmail.com">tonnigt22@gmail.com</a></li>
-                    <li>Website: <a className="hoverable text-pink" href="https://utools-agt.vercel.app/">https://utools-agt.vercel.app/</a></li>
+                    <li>Website: <a className="hoverable text-pink" href="https://utools.tonygt.dev/">https://utools.tonygt.dev/</a></li>
                 </ul>
             </section>
 

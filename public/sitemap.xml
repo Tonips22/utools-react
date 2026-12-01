@@ -4,12 +4,12 @@
   
   <!-- Homepage - Highest priority -->
   <url>
-    <loc>https://utools-agt.vercel.app/</loc>
-    <lastmod>2025-08-10</lastmod>
+    <loc>https://utools.tonygt.dev/</loc>
+    <lastmod>2026-12-01</lastmod>
     <changefreq>daily</changefreq>
     <priority>1.0</priority>
     <image:image>
-      <image:loc>https://utools-agt.vercel.app/wallpaper.webp</image:loc>
+      <image:loc>https://utools.tonygt.dev/wallpaper.webp</image:loc>
       <image:title>Utools - Developer Tools Platform</image:title>
       <image:caption>Curated platform for developer tools and resources</image:caption>
     </image:image>
@@ -17,24 +17,24 @@
   
   <!-- Login page -->
   <url>
-    <loc>https://utools-agt.vercel.app/login</loc>
-    <lastmod>2025-08-10</lastmod>
+    <loc>https://utools.tonygt.dev/login</loc>
+    <lastmod>2026-12-01</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   
   <!-- Privacy Policy -->
   <url>
-    <loc>https://utools-agt.vercel.app/privacy</loc>
-    <lastmod>2025-08-10</lastmod>
+    <loc>https://utools.tonygt.dev/privacy</loc>
+    <lastmod>2026-12-01</lastmod>
     <changefreq>yearly</changefreq>
     <priority>0.4</priority>
   </url>
   
   <!-- Terms of Service -->
   <url>
-    <loc>https://utools-agt.vercel.app/service</loc>
-    <lastmod>2025-08-10</lastmod>
+    <loc>https://utools.tonygt.dev/service</loc>
+    <lastmod>2026-12-01</lastmod>
     <changefreq>yearly</changefreq>
     <priority>0.4</priority>
   </url>

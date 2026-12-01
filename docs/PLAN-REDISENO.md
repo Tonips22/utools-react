@@ -1,0 +1,248 @@
+# Utools 4.0 · Auditoría y plan de rediseño
+
+> Fecha: 2026-12-01 · Dominio objetivo: `utools.tonygt.dev`
+> Concepto: **un directorio personal de enlaces, ultrarrápido y sin adornos.** Buscar → filtrar → abrir. Todo lo demás (login, aportar, moderar) es secundario y debe estorbar lo mínimo.
+
+---
+
+## 1. Auditoría del estado actual
+
+### 1.1 Producto / concepto
+| Hallazgo | Impacto |
+|---|---|
+| `/` es una landing de marketing ("Get Started Free", "24/7", "100+ resources") y el buscador vive en `/search`. Para un uso personal, la landing es un clic extra en cada visita. | Alto (UX) |
+| Las categorías están **duplicadas**: en la BD (`categories`) y hardcodeadas en `Home.jsx` con iconos y descripciones. Ya no coinciden. | Medio |
+| Filtro de categorías con lógica **AND**: `icons + colors` → 0 resultados. Para descubrir herramientas es más natural OR o selección única. | Medio |
+| Solo se puede ordenar alfabéticamente. No hay noción de relevancia ni de "nuevo". | Medio |
+| `/dashboard` reparte en 3 pantallas (My Posts, Profile, Admin) lo que cabe en una. Profile muestra datos inútiles (Account ID, last sign-in). | Medio |
+| Admin: solo un texto de bienvenida. Comprueba `profile.role` (no existe; es `is_admin`) y redirige a `/login` mientras el perfil carga. | Alto |
+| Crear un post exige rellenar todo a mano (título, descripción, imagen) cuando casi todo se puede sacar de la propia URL (og:title, og:description, og:image). | Alto (flujo) |
+| No hay detección de duplicados (dos posts con la misma URL). | Bajo |
+
+### 1.2 Datos (157 publicados, 1 pendiente)
+Reparto actual por categoría: Components 56 · Images 37 · Design 36 · Icons 25 · Animations 22 · Mockups 15 · Typography 14 · API 11 · Videos 8 · Deployment 7 · Optimization 6 · Learning 6 · Hosting 5 · Colors 5.
+
+Problemas de calidad de datos detectados:
+- **Uicons** apunta a `heroicons.com` (mismo enlace que Hero Icons).
+- **Kaikei** → el sitio es **Haikei**.
+- Títulos con espacio final: `Pexels `, `Squish `, `Squoosh `, `Unsplash `, `Vercel `, `Phosphor `.
+- Categorías mal asignadas: Vitest/Postman/Bruno en "API" (son dev tools), crontab guru en "Design", Resend y TradingView en "Components", Auth.js en "API", Alpine.js/Swiper/Lenis en "Components" (son librerías).
+- "Hosting" y "Deployment" se solapan casi al 100 %.
+- "Components" mezcla kits de UI copy-paste con librerías npm.
+
+### 1.3 Base de datos y flujo de desarrollo
+| Hallazgo | Impacto |
+|---|---|
+| **El esquema no está en el repo.** Solo existen las 3 migraciones que añadimos; tablas, FKs, la tabla `profiles` y el trigger de alta de usuario viven solo en producción. No se puede recrear la BD desde cero. | Alto |
+| Las migraciones se aplican copiando SQL al SQL Editor a mano; no hay registro de qué se aplicó. | Alto |
+| Sin entorno local ni staging: cada cambio de BD se prueba en producción. | Alto |
+| Columnas en español (`titulo`, `enlace`, `estado`, `usuario_id`, `nombre`) y UI en inglés. `estado` es texto libre, no enum. | Medio |
+| `post_categories` sin `on delete cascade` (por eso `deletePostCascade` borra en 3 pasos desde el cliente). | Bajo |
+| No hay `updated_at`, `reviewed_at`, motivo de rechazo, slug de categoría, orden ni icono de categoría. | Medio |
+| Sin tipos generados: el frontend adivina la forma de los datos. Mezcla de `.jsx`, `.tsx` y `.ts`. | Medio |
+
+### 1.4 Rendimiento (build actual, gzip)
+| Chunk | gzip |
+|---|---|
+| react + react-dom | 68 KB |
+| supabase-js | 57 KB |
+| index (app shell) | 15 KB |
+| router | 14 KB |
+| react-icons (`fa`, `lu`, `si`…) | ~14 KB repartidos |
+| **Carga inicial de `/`** | **≈ 165 KB** |
+
+- `supabase-js` (57 KB) se carga en todas las páginas porque `authStore` se importa en el Header aunque el visitante no tenga sesión.
+- Efectos costosos en cada frame: cursor personalizado (`Cursor.jsx`, MutationObserver sobre todo el `body`), `GradientText` animado, 4 `radial-gradient` con `background-attachment: fixed` (repinta en cada scroll), `hover:scale` en todas las tarjetas.
+- Dos familias tipográficas (Inder + Inter Variable).
+- Cada búsqueda/filtro es un viaje a Supabase. Con 157 posts (≈ 15 KB gzip de JSON), traer el catálogo entero una vez y filtrar en memoria es **instantáneo** y más simple.
+- `ScrollToButton` arrastra 17 KB solo por un icono de `react-icons/lu`.
+
+### 1.5 Seguridad
+| Hallazgo | Impacto |
+|---|---|
+| ✅ Ya hecho: RLS endurecida, `is_admin()`, triggers, bucket limitado, `safeUrl`. | — |
+| `vercel.json` sin cabeceras de seguridad (CSP, `X-Content-Type-Options`, `Referrer-Policy`, `frame-ancestors`). | Medio |
+| JSON-LD de `index.html` declara un `aggregateRating` 5★ falso → incumple las políticas de Google. | Bajo |
+| Sin límite de posts pendientes por usuario (spam). Sin límites de longitud en BD (`check (char_length(...))`). | Bajo |
+| `public/_redirects` es de Netlify (no sirve en Vercel); `vercel.json` usa la sintaxis antigua `routes`. | Bajo |
+
+### 1.6 SEO / dominio
+Canonical, Open Graph, `sitemap.xml`, `robots.txt`, JSON-LD y README apuntan a `utools-agt.vercel.app`. Hay que moverlos a `utools.tonygt.dev`.
+
+---
+
+## 2. Decisiones de producto propuestas
+
+### 2.1 Categorías (de 14 a 17)
+| Nueva | Qué incluye | Origen |
+|---|---|---|
+| **AI** ⭐ nueva | Skills para agentes, servidores MCP, prompts, herramientas IA | nueva (lo que pediste) |
+| **Components** | Kits de UI y bloques copy-paste (shadcn, Magic UI, Aceternity…) | se queda, adelgaza |
+| **Libraries** ⭐ nueva | Librerías/frameworks npm (Swiper, Lenis, Alpine, DriverJS, Vaul, Typed.js…) | sale de Components (y el "frameworks" del TODO) |
+| **Animations** | | igual |
+| **Icons** | | igual |
+| **Typography** | | igual |
+| **Colors** | | igual |
+| **Images** | Bancos de imágenes, ilustraciones, generadores de fondos | igual |
+| **Videos** | | igual |
+| **Mockups** | | igual |
+| **Convert & Optimize** | Squoosh, VERT, SVGOMG, FreeConvert… | renombra *Optimization* |
+| **Design** | Herramientas de diseño (Figma, Penpot, generadores CSS) | igual, sin cajón de sastre |
+| **Inspiration** ⭐ nueva | Galerías (Godly, HTMLrev, layouts) | sale de Design |
+| **Dev Tools** ⭐ nueva | Postman, Bruno, Vitest, crontab guru, Readme.so, favicon generators… (los "helpers" del TODO) | sale de API/Design |
+| **APIs & Services** | APIs públicas y servicios (JSONPlaceholder, Resend, Auth.js…) | renombra *API* |
+| **Hosting & Deploy** | | fusiona *Hosting* + *Deployment* |
+| **Learning** | | igual |
+
+Reglas: máximo 3 categorías por post (hoy "Crafting apps" tiene 6, lo que vacía de sentido el filtro); las categorías viven **solo** en la BD con `slug`, `icon`, `description`, `sort_order`. Si "AI" pasa de ~20 posts, se divide en *AI Skills* y *AI Tools*.
+
+**Filtro:** selección de **una** categoría (chips) + buscador. Es lo más rápido de usar; el AND multi-categoría casi siempre devuelve 0. (Alternativa: multi-selección OR.)
+
+### 2.2 Ordenación
+- **Most relevant** (por defecto): `featured desc, click_count desc, title`.
+- **Newest**: `published_at desc`.
+- **A → Z** / **Z → A**.
+- "Least relevant" no aporta nada al usuario → lo sustituyo por *Newest*.
+
+Relevancia = **contador de clics** (`click_count`) que sube cuando alguien abre el enlace, vía RPC `register_click(post_id)` (security definer, solo posts publicados), con dedupe en el navegador (1 clic por post y día en `localStorage`). Más un booleano **`featured`** que solo el admin marca para fijar favoritos arriba. Como el uso es casi solo tuyo, el contador acaba reflejando *lo que más usas*, que es justo lo útil.
+
+### 2.3 Rutas (de 10 a 7)
+| Ruta | Contenido |
+|---|---|
+| `/` | Explorador: buscador + chips + orden + grid. **Es la app.** |
+| `/login` | 3 botones (Google, GitHub, Twitch). |
+| `/submit` y `/submit/:id` | Crear / editar post. |
+| `/account` | Perfil (avatar, nombre, email, proveedor, fecha, contadores) + mis posts con estado + cerrar sesión. |
+| `/admin` | Cola de moderación, todos los posts, categorías, usuarios. |
+| `/privacy`, `/terms` | Estáticas (Google OAuth las exige). |
+
+Se eliminan: landing de marketing, `/search` (redirige a `/`), `/dashboard/*` (redirige a `/account`), Parking, Cursor, AnimatedBg, GradientText.
+
+---
+
+## 3. Plan por fases
+
+> Estrategia: **expand → switch → contract.** Como solo hay producción, toda migración de BD debe ser compatible con el frontend que ya está desplegado hasta que el nuevo se publique; lo destructivo (renombrar/borrar columnas) va al final.
+> Rama de trabajo larga `redesign` con previews de Vercel; cada fase en un PR a esa rama.
+
+### Fase 0 · Cimientos (S)
+**0.1 Dominio `utools.tonygt.dev`**
+1. Vercel → Project → Domains → añadir `utools.tonygt.dev`.
+2. En el DNS de `tonygt.dev`: `CNAME utools → cname.vercel-dns.com`.
+3. En Vercel, `utools-agt.vercel.app` → redirección 308 al nuevo dominio.
+4. Supabase → Auth → URL Configuration: *Site URL* `https://utools.tonygt.dev` y añadir `https://utools.tonygt.dev/**` a *Redirect URLs* (mantener localhost y previews de Vercel).
+5. Google Cloud (pantalla de consentimiento OAuth): dominio autorizado `tonygt.dev`, homepage y URLs de privacidad/términos nuevas. GitHub y Twitch: actualizar *Homepage URL* (el callback sigue siendo el de Supabase, no cambia).
+6. Actualizar canonical, OG, sitemap, robots, JSON-LD (quitando el rating falso) y README.
+
+**0.2 Flujo de base de datos con Supabase CLI**
+1. `pnpm add -D supabase` y `supabase init`.
+2. `supabase link --project-ref <ref>` y `supabase db pull` → genera la **migración base** con el esquema real de producción (tablas, FKs, RLS, triggers, `profiles`, el trigger de alta de usuarios).
+3. Marcar las 3 migraciones ya aplicadas con `supabase migration repair --status applied …`.
+4. `supabase/seed.sql` con categorías + una muestra de posts.
+5. Scripts en `package.json`:
+   - `db:new` → `supabase migration new`
+   - `db:start` / `db:reset` → BD local en Docker con migraciones + seed
+   - `db:push` → aplica a producción solo lo que falte
+   - `db:types` → genera `src/lib/database.types.ts`
+6. Entorno local: `supabase start` (requiere Docker Desktop) + `.env.local` apuntando a `http://127.0.0.1:54321`. **Sin Docker:** segundo proyecto Supabase gratuito como *staging* y variables de *Preview* de Vercel apuntando a él.
+7. (Opcional) GitHub Action que ejecuta `supabase db push` al mergear en `main`.
+
+Resultado: cambiar la BD = `pnpm db:new x` → escribir SQL → `pnpm db:reset` (probar en local) → PR → `pnpm db:push`. Se acabó el SQL Editor.
+
+### Fase 1 · Modelo de datos v2 — expand (M)
+Una migración aditiva, compatible con el frontend actual:
+- `categories`: `slug` único, `icon`, `description`, `sort_order`; insertar las nuevas (AI, Libraries, Inspiration, Dev Tools); renombrar *Optimization*/*API*; fusionar Hosting+Deployment.
+- `posts`: `click_count int default 0`, `featured bool default false`, `published_at`, `updated_at` (trigger), `reviewed_by`, `rejection_reason`, `favicon`, `thumbnail` (400 px), `url_normalized` + índice único (detección de duplicados).
+- `status` como enum `post_status ('pending','published','rejected')`.
+- `post_categories`: FKs `on delete cascade` + trigger "máximo 3 categorías".
+- Checks de longitud (título ≤ 60, descripción ≤ 280) y máximo 5 posts `pending` por usuario.
+- RPC `register_click(p_post_id)` y RPC `review_post(p_id, p_status, p_reason)` (solo admin, rellena `reviewed_by`, `published_at`).
+- Script de **limpieza de datos**: espacios en títulos, Uicons, Haikei y reasignación de categorías (te paso la tabla de reasignaciones para que la valides antes).
+- Decisión pendiente: **renombrar columnas a inglés** (`title`, `url`, `description`, `image`, `status`, `user_id`, `name`). Recomendado, pero va en la Fase 7 (contract), cuando el frontend viejo ya no exista.
+
+### Fase 2 · Arquitectura frontend (M)
+- **TypeScript en todo** con los tipos generados por `db:types`.
+- Estructura por funcionalidad:
+  ```
+  src/
+    app/        (router, layout, providers)
+    features/
+      catalog/  (explorador, tarjeta, filtros)
+      submit/   (formulario, metadata, imágenes)
+      account/
+      admin/
+      auth/
+    ui/         (Button, Input, Chip, Dialog, Menu, Skeleton)
+    lib/        (supabase, api, url, images)
+  ```
+- **TanStack Query** para datos remotos: caché, reintentos, invalidación tras mutaciones. Sustituye los `useEffect` + `useState` de loading/error escritos a mano.
+- **Catálogo cargado una vez** (solo campos de tarjeta, ≈ 15 KB gzip), cacheado en `localStorage` con *stale-while-revalidate*: la segunda visita pinta al instante. Búsqueda, filtro y orden en memoria (sin red, sin debounce). El "load more" pasa a ser solo de *render* (24 en 24 con `IntersectionObserver`). Si algún día hay más de 2 000 posts, se vuelve a la RPC paginada (`search_posts` se queda en la BD).
+- **supabase-js en carga diferida**: el catálogo público se pide con `fetch` directo a PostgREST. La librería solo se descarga en `/login`, `/submit`, `/account`, `/admin` o si hay sesión guardada en `localStorage`. Ahorra **≈ 57 KB gzip** en la primera visita.
+- Auth: guard de rutas único (`<RequireAuth admin?>`) que espera a que cargue el perfil antes de decidir (corrige el bug de Admin).
+- Borrar: Home, Parking, Cursor, AnimatedBg, GradientText, Dropdown y Modal caseros (→ `<dialog>` nativo y Popover API), Loader, `_redirects`, `tailwind-animations`.
+- Iconos: `lucide-react` (iconos sueltos tree-shakeables) en vez de 5 packs de `react-icons`.
+- `vercel.json` con `rewrites` + cabeceras de seguridad + `Cache-Control: immutable` en `/assets/*`.
+
+### Fase 3 · Rediseño del explorador (L)
+- **Layout**: header compacto y fijo (logo · buscador · "+ Add" · avatar/Sign in). Debajo, chips de categoría con contador y scroll horizontal, y selector de orden. Grid responsive.
+- **Atajos de teclado**: `/` o `Ctrl+K` enfoca el buscador; `Esc` limpia.
+- **Tarjeta compacta**: miniatura 16:9 (400 px, `srcset` con la de 800), favicon + dominio, título, descripción a 2 líneas, chips. Toda la tarjeta es el enlace; al abrir se registra el clic.
+- Vista lista/grid opcional (la lista es muy rápida de escanear).
+- Estado en la URL (`?q=&cat=&sort=`) para compartir y volver atrás.
+- Estados vacíos y de error útiles ("No hay nada en *Icons* con 'react' → quitar filtro").
+- **Sistema visual**: tokens en `@theme` (paleta reducida, 1 fuente variable autoalojada con `preload`), fondo estático, transiciones solo en `transform`/`opacity` y respeto a `prefers-reduced-motion`.
+- Accesibilidad: foco visible, contraste AA, chips como `radio`/`checkbox` reales.
+
+### Fase 4 · Flujo de aportación (M)
+- **Pegas la URL → se autocompleta todo.** Edge Function `fetch-metadata` (Deno) que, para usuarios autenticados, descarga el HTML y devuelve `og:title`, `og:description`, `og:image` y favicon. Protecciones: solo http(s), bloqueo de IPs privadas (SSRF), timeout de 5 s y límite de tamaño.
+- La imagen OG pasa por el optimizador que ya tenemos (`lib/images.js`) y genera **800 px + miniatura de 400 px**. Sigue pudiendo subir o arrastrar una imagen propia.
+- Aviso de duplicado al pegar una URL que ya existe.
+- Selector de categorías (máx. 3) y vista previa en vivo de la tarjeta.
+- Admin: publica directamente. Usuario: queda en `pending`.
+- Editar un post rechazado muestra el motivo y lo reenvía a revisión.
+
+### Fase 5 · Cuenta (S)
+Una sola página `/account`:
+- Cabecera: avatar, nombre, email, proveedores conectados y "miembro desde".
+- Contadores: publicados, pendientes, rechazados.
+- Lista de mis posts con filtro por estado, editar y borrar.
+- Cerrar sesión.
+- (Opcional) Favoritos/marcadores personales: tabla `bookmarks` y filtro "Mis favoritos" en el explorador. Muy útil para un directorio personal.
+
+### Fase 6 · Panel de admin (M)
+- **Cola de moderación**: pendientes con vista previa, aprobar / rechazar con motivo / editar antes de aprobar. Atajos `A` y `R`. Contador en el header.
+- **Posts**: tabla con búsqueda, filtros por estado y categoría, editar, borrar, marcar `featured` y ver clics.
+- **Categorías**: CRUD, color, icono, descripción y orden (arrastrar). No se puede borrar una categoría con posts sin reasignarlos.
+- **Usuarios**: lista con nº de posts, último acceso y conceder o quitar admin.
+- (Opcional) Email al admin cuando entra un `pending`: Database Webhook → Edge Function → Resend (estaba en el TODO).
+
+### Fase 7 · Contract, rendimiento y cierre (S)
+- Migración final: renombrar columnas a inglés y borrar columnas o políticas obsoletas (`search_posts` si ya no se usa).
+- **Objetivos medibles** (Lighthouse móvil):
+  - JS inicial < 90 KB gzip.
+  - LCP < 1,5 s.
+  - CLS ≈ 0.
+  - INP < 100 ms.
+- Revisar React Compiler: pasar a `@vitejs/plugin-react` con `babel-plugin-react-compiler`, ya que el lint actual ya sigue sus reglas.
+- Opcional: PWA (instalable, catálogo offline).
+- Pasada de `react-doctor` + lint + revisión de seguridad. Actualizar README, privacidad y términos.
+
+---
+
+## 4. Orden y dependencias
+```
+Fase 0 (dominio + CLI) ─┬─> Fase 1 (BD v2) ─> Fase 2 (arquitectura) ─> Fase 3 (explorador)
+                        │                                            ├─> Fase 4 (aportar)
+                        │                                            ├─> Fase 5 (cuenta)
+                        │                                            └─> Fase 6 (admin)
+                        └─> (el dominio se puede hacer ya, es independiente)
+Fases 3-6 ─> switch (merge redesign → main) ─> Fase 7 (contract)
+```
+
+## 5. Decisiones abiertas
+1. ¿Catálogo completo en memoria (recomendado) o mantener la paginación en servidor?
+2. ¿Renombrar columnas a inglés en la Fase 7?
+3. ¿Tienes Docker Desktop para la BD local, o creamos un proyecto Supabase de *staging*?
+4. Filtro de categorías: ¿selección única (recomendado) o multi-selección OR?
+5. ¿Validas la lista de 17 categorías? ¿"AI" única o separar ya *AI Skills*?
+6. ¿Favoritos personales (Fase 5) y email al admin (Fase 6): sí o no?
