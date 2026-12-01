@@ -8,6 +8,7 @@ import { FaUserShield } from "react-icons/fa";
 import Modal from "@components/Modal.jsx";
 import Button from "@components/Button.jsx";
 import Dropdown from "@components/Dropdown.tsx";
+import Avatar from "@components/Avatar.jsx";
 
 export default function Header({ absolute = true }) {
   const user = useAuthStore((state) => state.user);
@@ -28,7 +29,7 @@ export default function Header({ absolute = true }) {
       </a> */}
 
       <Link to="/" className="hoverable hover:scale-105 transition-transform duration-200 ease-in-out relative active:scale-95 text-white font-bold text-2xl z-10 font-primary">
-        <img src="/utools-logo.png" alt="Utools Logo" className="w-24 h-auto" />
+        <img src="/utools-logo.webp" alt="Utools" width="96" height="24" className="w-24 h-auto" />
       </Link>
 
 
@@ -55,11 +56,7 @@ export default function Header({ absolute = true }) {
               <button
                 className="hoverable relative transition-transform duration-200 ease-in-out w-10 h-10 rounded-full hover:scale-105 active:scale-95 cursor-pointer overflow-hidden ring-2 ring-offset-2 ring-offset-bg ring-white/20"
               >
-                <img
-                  src={user.user_metadata.avatar_url || "/user-icon.svg"}
-                  alt="User Avatar"
-                  className="rounded-full object-cover w-full h-full "
-                />
+                <Avatar user={user} size={40} className="w-full h-full" />
               </button>
             }
           >

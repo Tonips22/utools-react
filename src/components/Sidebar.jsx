@@ -5,6 +5,7 @@ import { FaUserShield } from "react-icons/fa";
 import { useAuthStore } from "@store/authStore.ts";
 import { RiSearchLine} from 'react-icons/ri';
 import Button from "@components/Button.jsx";
+import Avatar from "@components/Avatar.jsx";
 
 export default function Sidebar() {
   const user = useAuthStore((state) => state.user);
@@ -61,11 +62,7 @@ export default function Sidebar() {
                 }`
                 }
             >
-                <img
-                    src={user.user_metadata.avatar_url || "/user-icon.svg"}
-                    alt={user.user_metadata.name || "User"}
-                    className="w-14 h-14 rounded-full object-cover border-2 border-white/20"
-                />
+                <Avatar user={user} size={56} className="w-14 h-14 border-2 border-white/20" />
             </NavLink>
             )}
 

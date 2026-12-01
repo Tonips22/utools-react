@@ -49,7 +49,15 @@ export default function Post({id, title, link, children, image, categories = ["n
         <a target="_blank" rel="noopener noreferrer" href={href} className={`relative flex flex-col justify-start rounded-2xl bg-dark  overflow-hidden cursor-pointer h-[425px]  ${noLink ? "pointer-events-none" : ""}`}>
             {/* <div className="absolute -inset-[1px] bg-gradient-to-r from-light-blue via-purple to-pink rounded-2xl blur-sm opacity-0 group-hover:opacity-40 -z-10 transition-opacity duration-200 ease-in-out"></div> */}
             <div className="overflow-hidden rounded-tl-2xl rounded-tr-2xl h-1/3">
-                <img className="w-full h-full object-cover object-center transition-transform duration-200 ease-out group-hover:scale-105" src={image} alt={title} />
+                <img
+                    className="w-full h-full object-cover object-center transition-transform duration-200 ease-out group-hover:scale-105"
+                    src={image}
+                    alt={title}
+                    width={800}
+                    height={420}
+                    loading={noLink ? "eager" : "lazy"}
+                    decoding="async"
+                />
             </div>
 
             <div className="flex flex-col justify-between p-4 h-2/3">

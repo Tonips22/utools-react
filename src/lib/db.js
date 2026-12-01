@@ -89,54 +89,67 @@ export const deletePost = async (postId) => {
   return data;
 }
 
-export const deleteImage = async (imageUrl) => {
-  const url = new URL(imageUrl);
-  const path = decodeURIComponent(
-    url.pathname.replace("/storage/v1/object/public/post-images/", "")
-  );
+const IMAGES_BUCKET = "post-images";
 
-  const { error } = await supabase
-    .storage
-    .from("post-images")
-    .remove([path]);
+// Sube una imagen ya optimizada (ver lib/images.js) y devuelve su URL pública.
+// El nombre es único, así que se puede cachear un año sin riesgo.
+export const uploadPostImage = async (userId, { blob, type, ext }) => {
+  const filePath = `${userId}/${crypto.randomUUID()}.${ext}`;
+  const { error } = await supabase.storage
+    .from(IMAGES_BUCKET)
+    .upload(filePath, blob, {
+      contentType: type,
+      cacheControl: "31536000",
+      upsert: false,
+    });
+  if (error) throw error;
 
-  if (error) {
-    console.error("❌ Error al borrar imagen:", error);
-    throw error;
-  }
-
-  console.log("✅ Imagen borrada correctamente:", path);
+  const { data } = supabase.storage.from(IMAGES_BUCKET).getPublicUrl(filePath);
+  return data.publicUrl;
 };
 
-/** deletePostCascade ... (sin cambios funcionales) */
+export const deleteImage = async (imageUrl) => {
+  const marker = `/storage/v1/object/public/${IMAGES_BUCKET}/`;
+  const { pathname } = new URL(imageUrl);
+  if (!pathname.includes(marker)) return; // no es una imagen de nuestro bucket
+  const path = decodeURIComponent(pathname.split(marker)[1]);
+
+  const { error } = await supabase.storage.from(IMAGES_BUCKET).remove([path]);
+  if (error) throw error;
+};
+
+// Borrado "best effort": si falla solo queda un archivo huérfano, no se rompe nada.
+export const deleteImageSafe = async (imageUrl) => {
+  if (!imageUrl) return;
+  try {
+    await deleteImage(imageUrl);
+  } catch (error) {
+    console.warn("Could not delete image:", imageUrl, error);
+  }
+};
+
+// Borra relaciones, post y, solo si todo fue bien, su imagen.
 export const deletePostCascade = async (postId) => {
   const { data: postRow, error: fetchErr } = await supabase
     .from("posts")
     .select("imagen")
     .eq("id", postId)
     .single();
-
   if (fetchErr) throw fetchErr;
 
   const { error: pcErr } = await supabase
     .from("post_categories")
     .delete()
     .eq("post_id", postId);
-
   if (pcErr) throw pcErr;
 
-  if (postRow?.imagen) {
-    const imageUrl = postRow.imagen;
-    await deleteImage(imageUrl);
-  }
-
-  const { data, error: postErr } = await supabase
+  const { error: postErr } = await supabase
     .from("posts")
     .delete()
     .eq("id", postId);
-
   if (postErr) throw postErr;
-  return data;
+
+  await deleteImageSafe(postRow?.imagen);
 };
 
 export const getAllCategories = async () => {
@@ -187,8 +200,14 @@ export const userCreatePost = async (
   const post = await createNewPost(
     title, description, link, imageUrl, userId, estado
   );
-  const categories = await createNewPostCategories(post.id, categoryIds);
-  return { post, categories };
+  try {
+    const categories = await createNewPostCategories(post.id, categoryIds);
+    return { post, categories };
+  } catch (error) {
+    // Sin categorías el post quedaría huérfano: deshacer.
+    await supabase.from("posts").delete().eq("id", post.id);
+    throw error;
+  }
 };
 
 export const updatePost = async (postId, updatedFields) => {
