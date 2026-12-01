@@ -11,7 +11,7 @@ insert into auth.users (id, email) values
   ('33333333-3333-3333-3333-333333333333', 'bob@test.local');
 update public.profiles set is_admin = true where id = '11111111-1111-1111-1111-111111111111';
 
-insert into public.categories (id, nombre) values (9001, 'TestCat');
+insert into public.categories (id, nombre, slug) values (9001, 'TestCat', 'test-cat');
 insert into public.posts (id, titulo, enlace, estado, usuario_id) values
   ('aaaaaaaa-0000-0000-0000-000000000001', 'Published', 'https://a.test', 'published', '22222222-2222-2222-2222-222222222222'),
   ('aaaaaaaa-0000-0000-0000-000000000002', 'Pending',   'https://b.test', 'pending',   '22222222-2222-2222-2222-222222222222');
@@ -55,7 +55,7 @@ reset role;
 select is((select is_admin from public.profiles where id = '22222222-2222-2222-2222-222222222222'), false,
   'un usuario no puede hacerse admin');
 select pg_temp.login('22222222-2222-2222-2222-222222222222');
-select throws_ok($$ insert into public.categories (nombre) values ('Hack') $$,
+select throws_ok($$ insert into public.categories (nombre, slug) values ('Hack', 'hack') $$,
   '42501', null, 'un usuario no puede crear categorías');
 
 -- ── Otro usuario (bob) ───────────────────────────────────────────────
