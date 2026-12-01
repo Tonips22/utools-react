@@ -1,4 +1,3 @@
-import { button } from "@heroui/theme";
 import { LuCornerRightUp } from "react-icons/lu";
 
 interface ScrollToButtonProps {

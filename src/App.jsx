@@ -1,6 +1,6 @@
-import { lazy } from 'react';
-import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
-import { ToastProvider } from '@heroui/react';
+import { lazy, Suspense } from 'react';
+import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router';
+import { Toaster } from 'sonner';
 import { Analytics } from "@vercel/analytics/react";
 
 const Home = lazy(() => import('@pages/Home.jsx'));
@@ -11,7 +11,7 @@ const MyPosts = lazy(() => import('@pages/dashboard/MyPosts.jsx'));
 const Profile = lazy(() => import('@pages/dashboard/Profile.jsx'));
 const Admin = lazy(() => import('@pages/dashboard/Admin.jsx'));
 const NotFound = lazy(() => import('@pages/NotFound.jsx'));
-const Cursor = lazy(() => import('@components/Cursor.jsx'));
+import Cursor from '@components/Cursor.jsx';
 const Privacy = lazy(() => import('@pages/terms/Privacy.jsx'));
 const Service = lazy(() => import('@pages/terms/Service.jsx'));
 const Parking = lazy(() => import('@pages/Parking.jsx'));
@@ -25,9 +25,11 @@ function App() {
         return (
             <Router>
                 <Cursor/>
-                <Routes>
-                    <Route path="*" element={<Parking />} />
-                </Routes>
+                <Suspense fallback={null}>
+                    <Routes>
+                        <Route path="*" element={<Parking />} />
+                    </Routes>
+                </Suspense>
             </Router>
         );
     }
@@ -36,8 +38,9 @@ function App() {
     return (
         <Router>
           <Cursor/>
-          <ToastProvider/>
+          <Toaster theme="dark" position="bottom-right" richColors closeButton />
           <Analytics />
+            <Suspense fallback={null}>
             <Routes>
                 <Route path="/" element={<Home />} />
                 <Route path="/search" element={<Search />} />
@@ -52,6 +55,7 @@ function App() {
                 <Route path="/service" element={<Service />} />
                 <Route path="/*" element={<NotFound />} />
             </Routes>
+            </Suspense>
         </Router>
     );
 }

@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom';
+import { Link } from 'react-router';
 import { useEffect } from 'react';
 import Header from '@sections/Header.jsx';
 import Footer from '@sections/Footer.jsx';

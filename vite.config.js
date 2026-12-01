@@ -1,44 +1,36 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react-swc'
 import tailwindcss from '@tailwindcss/vite'
-import path from 'path';
+import { fileURLToPath } from 'node:url'
+
+const src = (dir) => fileURLToPath(new URL(`./src/${dir}`, import.meta.url))
 
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [
-    react(),
-    tailwindcss()
-  ],
+  plugins: [react(), tailwindcss()],
   resolve: {
     alias: {
-      '@components': path.resolve(__dirname, 'src/components'),
-      '@sections': path.resolve(__dirname, 'src/sections'),
-      '@styles': path.resolve(__dirname, 'src/styles'),
-      '@assets': path.resolve(__dirname, 'src/assets'),
-      '@data': path.resolve(__dirname, 'src/data'),
-      '@logic': path.resolve(__dirname, 'src/logic'),
-      '@lib': path.resolve(__dirname, 'src/lib'),
-      '@auth': path.resolve(__dirname, 'src/auth'),
-      '@pages': path.resolve(__dirname, 'src/pages'),
-      '@store': path.resolve(__dirname, 'src/store'),
+      '@components': src('components'),
+      '@sections': src('sections'),
+      '@styles': src('styles'),
+      '@assets': src('assets'),
+      '@lib': src('lib'),
+      '@pages': src('pages'),
+      '@store': src('store'),
     },
   },
   build: {
-    // Optimizaciones para producción
-    outDir: 'dist',
-    assetsDir: 'assets',
-    sourcemap: false,
-    rollupOptions: {
+    rolldownOptions: {
       output: {
-        manualChunks: {
-          vendor: ['react', 'react-dom'],
-          router: ['react-router-dom'],
-          supabase: ['@supabase/supabase-js']
-        }
-      }
-    }
+        // Vendors en chunks separados: cambian poco y el navegador los cachea entre despliegues
+        codeSplitting: {
+          groups: [
+            { name: 'react', test: /node_modules[\\/](react|react-dom|scheduler)[\\/]/ },
+            { name: 'router', test: /node_modules[\\/]react-router[\\/]/ },
+            { name: 'supabase', test: /node_modules[\\/]@supabase[\\/]/ },
+          ],
+        },
+      },
+    },
   },
-  // Asegurar que los assets se sirvan correctamente
-  base: '/',
-  publicDir: 'public'
-});
+})

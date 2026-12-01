@@ -13,7 +13,7 @@
   "icons": [
     {
       "src": "/logo.webp",
-      "sizes": "any",
+      "sizes": "512x512",
       "type": "image/webp",
       "purpose": "any maskable"
     }

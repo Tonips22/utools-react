@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
+import { useRef } from 'react';
 
 interface InputCheckProps {
   label?: string;
@@ -23,26 +23,16 @@ export default function InputCheck({
   onChange,
   ...props 
 }: InputCheckProps) {
-  const [isChecked, setIsChecked] = useState<boolean>(checked);
-
+  // Componente controlado: el estado vive en el padre (prop `checked`).
+  const isChecked = checked;
   const labelRef = useRef<HTMLLabelElement>(null);
-
-  useEffect(() => {
-    setIsChecked(checked);
-  }, [checked]);
 
   const handleInputChange = () => {
     if (type === 'radio') {
-      // Para radio buttons, siempre se activa (nunca se desactiva)
-      if (!isChecked) {
-        setIsChecked(true);
-        onChange?.(true);
-      }
+      // Un radio solo se activa, nunca se desactiva
+      if (!isChecked) onChange?.(true);
     } else {
-      // Para checkboxes, se hace toggle
-      const newValue = !isChecked;
-      setIsChecked(newValue);
-      onChange?.(newValue);
+      onChange?.(!isChecked);
     }
   }
 

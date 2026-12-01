@@ -1,127 +1,146 @@
-import { useState, useEffect } from "react";
-import { useSearchParams } from "react-router-dom";
+import { useState, useEffect, useRef, useCallback } from "react";
+import { useSearchParams } from 'react-router';
 import Header from "@sections/Header.jsx";
 import Post from "@components/Post.jsx";
-// import Loader from "@components/Loader.jsx";
 import Button from "@components/Button.jsx";
 import InputCheck from "@components/InputCheck.tsx";
 import Footer from "@sections/Footer.jsx";
-import { getSearchedPosts, getAllCategories } from "@lib/db.js";
+import { searchPosts, getAllCategories } from "@lib/db.js";
 import Skeleton from "@components/Skeleton.jsx";
 import SearchBar from "@components/SearchBar.tsx";
 import Dropdown from "@components/Dropdown.tsx";
 import { FaFilterCircleXmark } from "react-icons/fa6";
 import ScrollToButton from "@components/ScrollToButton.tsx";
 
-function Search() {
-  // Parámetros de url
-  const [searchParams, setSearchParams] = useSearchParams();
+const PAGE_SIZE = 24;
+const SKELETON_COUNT = 8;
+const DEFAULT_ORDER = "alphabetical-az";
 
-  // Post y categorías
-  const [posts, setPosts] = useState([]);
+function Search() {
+  // La URL es la única fuente de verdad para los filtros
+  // (así funcionan los enlaces compartidos y el botón atrás).
+  const [searchParams, setSearchParams] = useSearchParams();
+  const searchTerm = searchParams.get("title") || "";
+  const orderBy = searchParams.get("orderBy") || DEFAULT_ORDER;
+  const categoriesKey = searchParams.getAll("category").join(",");
+
+  // Identifica la combinación de filtros actual. Todo el estado de carga
+  // se guarda "etiquetado" con esta clave, así al cambiar de filtros el
+  // estado anterior deja de aplicar automáticamente (sin resets en efectos).
+  const filtersKey = `${searchTerm}|${orderBy}|${categoriesKey}`;
+
+  const [result, setResult] = useState({ key: null, posts: [], total: 0, page: 0 });
+  const [error, setError] = useState(null);                   // { key, page }
+  const [loadingMoreKey, setLoadingMoreKey] = useState(null); // filtersKey mientras carga "Load more"
   const [categories, setCategories] = useState([]);
 
-  // Estados de búsqueda y filtros
-  const [searchTerm, setSearchTerm] = useState(() => searchParams.get("title") || "");
-  const [loading, setLoading] = useState(false);
-  const [orderBy, setOrderBy] = useState(() => searchParams.get("orderBy") || "alphabetical-az");
-  const [limit, setLimit] = useState(() => parseInt(searchParams.get("limit")) || 24);
-  const [selectedCategories, setSelectedCategories] = useState(() => searchParams.getAll("category") || []);
-  
-  // Constantes de paginación y esqueleto
-  // const PAGINATION = 12;
-  const SKELETON_COUNT = 8;
+  const abortRef = useRef(null);
 
-  // UseEffect para actualizar el título de la página
+  const isCurrent = (entry) => entry?.key === filtersKey;
+  const errorPage = isCurrent(error) ? error.page : null;    // página que falló (null = sin error)
+  const loading = !isCurrent(result) && errorPage !== 0;     // cargando la primera página
+  const loadingMore = loadingMoreKey === filtersKey;
+  const posts = isCurrent(result) ? result.posts : [];
+  const total = isCurrent(result) ? result.total : 0;
+  const hasMore = posts.length < total;
+
   useEffect(() => {
-      document.title = "Search | Utools";
+    document.title = "Search | Utools";
   }, []);
 
-  // UseEffect para cargar los posts según los parámetros de búsqueda
+  // Carga una página. page 0 = reemplaza resultados; >0 = los añade al final.
+  const loadPage = useCallback((pageToLoad) => {
+    // Cancela la petición anterior: si el usuario escribe rápido,
+    // una respuesta vieja nunca pisa a una nueva.
+    abortRef.current?.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
+    const { signal } = controller;
+
+    searchPosts({
+      term: searchTerm,
+      categories: categoriesKey ? categoriesKey.split(",") : [],
+      orderBy,
+      page: pageToLoad,
+      pageSize: PAGE_SIZE,
+      signal,
+    })
+      .then(({ posts: newPosts, total: newTotal }) => {
+        if (signal.aborted) return;
+        setResult((prev) => ({
+          key: filtersKey,
+          posts: pageToLoad === 0 || prev.key !== filtersKey ? newPosts : [...prev.posts, ...newPosts],
+          total: newTotal,
+          page: pageToLoad,
+        }));
+        setError(null);
+      })
+      .catch((err) => {
+        if (signal.aborted) return;
+        console.error("Error fetching posts:", err);
+        setError({ key: filtersKey, page: pageToLoad });
+      })
+      .finally(() => {
+        if (!signal.aborted) setLoadingMoreKey(null);
+      });
+  }, [filtersKey, searchTerm, categoriesKey, orderBy]);
+
+  // Cuando cambian los filtros, vuelve a la primera página.
   useEffect(() => {
+    loadPage(0);
+    return () => abortRef.current?.abort();
+  }, [loadPage]);
 
-    const fetchPosts = async () => {
-      setLoading(true);
-      try {
-        let data = [];
-        data = await getSearchedPosts(searchTerm, 1, limit, orderBy, "published", selectedCategories);
-        setPosts(data);
-      } catch (error) {
-        console.error("Error fetching posts:", error);
-      } finally {
-        setLoading(false);
-      }
-    };
+  const handleLoadMore = () => {
+    if (loadingMore) return;
+    setLoadingMoreKey(filtersKey);
+    loadPage(errorPage ?? result.page + 1);
+  };
 
-    fetchPosts();
-  }, [searchTerm, limit, orderBy, selectedCategories]);
-
-  // useEffect para cargar las categrorías
   useEffect(() => {
-    const fetchCategories = async () => {
-      try{
-        let data = [];
-        data = await getAllCategories();
-        setCategories(data);
-      } catch (error) {
-        console.error("Error fetching categories:", error);
-      }
-    }
-
-    fetchCategories();
+    getAllCategories()
+      .then(setCategories)
+      .catch((err) => console.error("Error fetching categories:", err));
   }, []);
 
-  const isSelectedCategory = (categoryName) => {
-    return selectedCategories.includes(categoryName.toLowerCase());
-  }
+  const selectedCategories = categoriesKey ? categoriesKey.split(",") : [];
+  const isSelectedCategory = (name) => selectedCategories.includes(name.toLowerCase());
 
-  const handleCategoryChange = (categoryName) => {
-    const newSelectedCategories = isSelectedCategory(categoryName)
-      ? selectedCategories.filter(cat => cat !== categoryName.toLowerCase())
-      : [...selectedCategories, categoryName.toLowerCase()];
-    setSelectedCategories(newSelectedCategories);
+  const updateParams = (mutate) => {
+    setSearchParams((prev) => {
+      const next = new URLSearchParams(prev);
+      mutate(next);
+      return next;
+    }, { replace: true });
+  };
 
-    // Actualizar los search params
-    const newSearchParams = new URLSearchParams(searchParams.toString());
-    newSearchParams.delete("category");
-    newSelectedCategories.forEach(cat => newSearchParams.append("category", cat));
-    setSearchParams(newSearchParams);
-  }
+  const handleCategoryChange = (name) => {
+    const cat = name.toLowerCase();
+    const next = isSelectedCategory(name)
+      ? selectedCategories.filter((c) => c !== cat)
+      : [...selectedCategories, cat];
+    updateParams((p) => {
+      p.delete("category");
+      next.forEach((c) => p.append("category", c));
+    });
+  };
 
-  // Handlers para cambios en los inputs de límite y orden
-  const handleInputLimitChange = (limit) => {
-    if (limit === 24){
-      searchParams.delete("limit");
-    }else{
-      searchParams.set("limit", limit);
-    }
-    setLimit(limit);
-    setSearchParams(searchParams);
-  }
+  const handleOrderChange = (order) => {
+    updateParams((p) => (order === DEFAULT_ORDER ? p.delete("orderBy") : p.set("orderBy", order)));
+  };
 
-  const handleInputOrderChange = (order) => {
-    if (order === "alphabetical-az"){
-      searchParams.delete("orderBy");
-    }else{
-      searchParams.set("orderBy", order);
-    }
-    setOrderBy(order);
-    setSearchParams(searchParams);
-  }
+  const handleSearchChange = (text) => {
+    updateParams((p) => (text ? p.set("title", text) : p.delete("title")));
+  };
 
-  const areFiltersApplied = () => {
-    return selectedCategories.length > 0 || orderBy !== "alphabetical-az" || limit !== 24;
-  }
+  const areFiltersApplied = selectedCategories.length > 0 || orderBy !== DEFAULT_ORDER;
   const onClearFilters = () => {
-    setSelectedCategories([]);
-    setOrderBy("alphabetical-az");
-    setLimit(24);
-    searchParams.delete("orderBy");
-    searchParams.delete("limit");
-    searchParams.delete("category");
-    setSearchParams(searchParams);
-  }
-  
+    updateParams((p) => {
+      p.delete("orderBy");
+      p.delete("category");
+      p.delete("limit"); // parámetro antiguo
+    });
+  };
 
   return (
     <>
@@ -129,26 +148,22 @@ function Search() {
 
       <ScrollToButton />
 
-      {/* Crear formulario de búsqueda, con funcion onSubmit que se ejecute cada vez que se cambie el valor del searchTerm o en su defecto al cambiar algún filtro */}
-
       <section className="min-h-[75vh] flex flex-col items-center justify-center">
         <h1 className="font-primary text-7xl font-bold pointer-events-none mb-8">Utools</h1>
-        <SearchBar searchText={searchTerm} setSearchText={setSearchTerm} searchParams={searchParams} setSearchParams={setSearchParams} />
+        <SearchBar searchText={searchTerm} onSearch={handleSearchChange} />
         <div className="relative mt-4 flex items-center gap-4 text-white">
           {/* Categories Dropdown */}
           <Dropdown label="Categories" width="w-[500px]" flexWrap={true}>
-
-            {
-              categories.map((category) => (
-                <InputCheck
-                  key={category.id}
-                  type="checkbox"
-                  name="categories"
-                  label={category.nombre}
-                  color={category.color}
-                  checked={isSelectedCategory(category.nombre)}
-                  onChange={() => handleCategoryChange(category.nombre)}
-                />
+            {categories.map((category) => (
+              <InputCheck
+                key={category.id}
+                type="checkbox"
+                name="categories"
+                label={category.nombre}
+                color={category.color}
+                checked={isSelectedCategory(category.nombre)}
+                onChange={() => handleCategoryChange(category.nombre)}
+              />
             ))}
           </Dropdown>
 
@@ -159,54 +174,21 @@ function Search() {
               name="order"
               label="Alphabetical A-Z"
               checked={orderBy === "alphabetical-az"}
-              onChange={() => handleInputOrderChange("alphabetical-az")}
+              onChange={() => handleOrderChange("alphabetical-az")}
             />
             <InputCheck
               type="radio"
               name="order"
               label="Alphabetical Z-A"
               checked={orderBy === "alphabetical-za"}
-              onChange={() => handleInputOrderChange("alphabetical-za")}
+              onChange={() => handleOrderChange("alphabetical-za")}
             />
           </Dropdown>
 
-          {/* Limit Dropdown */}
-          <Dropdown label="Limit">
-            <InputCheck
-              type="radio"
-              name="limit"
-              label="24 items"
-              checked={limit === 24}
-              onChange={() => handleInputLimitChange(24)}
-            />
-            <InputCheck
-              type="radio"
-              name="limit"
-              label="48 items"
-              checked={limit === 48}
-              onChange={() => handleInputLimitChange(48)}
-            />
-            <InputCheck
-              type="radio"
-              name="limit"
-              label="96 items"
-              checked={limit === 96}
-              onChange={() => handleInputLimitChange(96)}
-            />
-            <InputCheck
-              type="radio"
-              name="limit"
-              label="All items"
-              checked={limit === -1}
-              onChange={() => handleInputLimitChange(-1)}
-            />
-          </Dropdown>
-          
-          
           <button
-            className={`hoverable ${areFiltersApplied() ? 'opacity-100 bg-white text-dark' : 'opacity-50 pointer-events-none bg-dark text-white'} flex p-2 rounded-full hover:scale-105 active:scale-95 transition-transform duration-200 ease-in-out cursor-pointer`}
+            className={`hoverable ${areFiltersApplied ? 'opacity-100 bg-white text-dark' : 'opacity-50 pointer-events-none bg-dark text-white'} flex p-2 rounded-full hover:scale-105 active:scale-95 transition-transform duration-200 ease-in-out cursor-pointer`}
             onClick={onClearFilters}
-            disabled={!areFiltersApplied()}
+            disabled={!areFiltersApplied}
             title="Clear filters"
           >
             <FaFilterCircleXmark className="text-lg" />
@@ -214,47 +196,54 @@ function Search() {
         </div>
       </section>
 
-      
-      <main className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 p-8 my-8 z-20">
+      {!loading && errorPage !== 0 && total > 0 && (
+        <p className="px-8 text-sm text-white/50">
+          Showing {posts.length} of {total} {total === 1 ? "tool" : "tools"}
+        </p>
+      )}
+
+      <main className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 p-8 mb-8 z-20">
         {loading ? (
           Array.from({ length: SKELETON_COUNT }).map((_, index) => (
             <Skeleton key={index} />
           ))
+        ) : errorPage === 0 ? (
+          <p className="col-span-full text-center text-white/60 py-12">Something went wrong loading the posts.</p>
         ) : posts.length > 0 ? (
-          posts.map((post) => (
-            <Post
-              key={post.id}
-              id={post.id}
-              title={post.titulo}
-              link={post.enlace}
-              image={post.imagen}
-              categories={post.post_categories}
-            >
-              {post.descripcion}
-            </Post>
-          ))
+          <>
+            {posts.map((post) => (
+              <Post
+                key={post.id}
+                id={post.id}
+                title={post.titulo}
+                link={post.enlace}
+                image={post.imagen}
+                categories={post.post_categories}
+              >
+                {post.descripcion}
+              </Post>
+            ))}
+            {/* Los skeletons se añaden DEBAJO: la página no se encoge y el scroll se queda donde estaba */}
+            {loadingMore &&
+              Array.from({ length: Math.min(SKELETON_COUNT, total - posts.length) }).map((_, index) => (
+                <Skeleton key={`more-${index}`} />
+              ))}
+          </>
         ) : (
-          <img src="no-results.avif" alt="No results found image" className="col-span-4 row-span-1" />
+          <img src="/no-results.avif" alt="No results found" className="col-span-full mx-auto" loading="lazy" />
         )}
       </main>
 
-      <div className="flex justify-center mt-8">
+      {!loading && (hasMore || errorPage !== null) && (
+        <div className="flex justify-center mt-8">
           <Button
-            className={`${limit === -1 || posts.length < limit ? "hidden" : ""} font-semibold z-[990] min-w-[120px] min-h-[48px] text-white`}
-            onClick={() => {{
-              if (limit === 96){
-                handleInputLimitChange(-1);
-              }else {
-                handleInputLimitChange(limit * 2);
-              }
-            }}}
+            className="font-semibold z-[990] min-w-[120px] min-h-[48px] text-white"
+            onClick={handleLoadMore}
           >
-            {
-              loading ? "Loading..." :
-              limit === 96 && !loading ? "Load all" : "Load more"
-            }
+            {loadingMore ? "Loading..." : errorPage !== null ? "Retry" : "Load more"}
           </Button>
-      </div>
+        </div>
+      )}
 
       <Footer />
     </>

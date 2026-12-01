@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { useAuthStore } from "@store/authStore.ts";
-import { useNavigate } from "react-router-dom";
+import { useNavigate } from 'react-router';
 
 export default function Admin() {
     const navigate = useNavigate();

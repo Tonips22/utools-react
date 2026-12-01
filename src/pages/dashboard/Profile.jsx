@@ -1,10 +1,11 @@
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate } from 'react-router';
 import { useAuthStore } from "@store/authStore.ts";
 import { FaEnvelope, FaCalendar, FaSignOutAlt, FaFileAlt } from "react-icons/fa";
 import Button from "@components/Button.jsx";
 import Modal from "@components/Modal.jsx";
 import { getUserPostsCount } from "@lib/db.js";
+import Avatar from "@components/Avatar.jsx";
 
 export default function Profile() {
     const user = useAuthStore((state) => state.user);
@@ -71,11 +72,7 @@ export default function Profile() {
                     
                     <div className="flex items-start gap-6 mb-6">
                         <div className="relative">
-                            <img 
-                                src={user_metadata.avatar_url || "/user-icon.svg"} 
-                                alt={user_metadata.name || "User"} 
-                                className="w-24 h-24 rounded-full object-cover border-2 border-white/20"
-                            />
+                            <Avatar user={user} size={96} className="w-24 h-24 border-2 border-white/20" />
                             <div className="absolute -inset-1 bg-gradient-to-r from-light-blue via-purple to-pink rounded-full blur opacity-50 -z-10"></div>
                         </div>
                         

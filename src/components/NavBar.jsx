@@ -11,7 +11,7 @@ export default function NavBar(){
                 </a>
 
                 <a className="nav-bar-link" href="/">
-                    <img src='/logo.webp' alt="Utools logo" className="Utools Logo"/>
+                    <img src='/logo.webp' alt="Utools" width="32" height="32" />
                 </a>
 
                 <a className="nav-bar-link" href="#footer">

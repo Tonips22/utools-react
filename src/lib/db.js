@@ -1,26 +1,12 @@
 import { supabase } from '@lib/supabase.js'
 
-// Obtener todos los posts publicados (paginado)
-export async function getAllPosts(page = 1, limit = 12, orderBy = "alphabetical-az", state = "published") {
-  const offset = (page - 1) * limit;
-
-  const { data, error } = await supabase
-    .from("posts")
-    .select("*, post_categories(categories(nombre, color))")
-    .eq("estado", state)
-    .order("titulo", { ascending: orderBy === "alphabetical-az" })
-    .range(offset, offset + limit - 1);
-
-  if (error) throw error;
-  return data;
-}
-
 // Obtener posts de un usuario específico
 export const getUserPosts = async (userId, state = "all") => {
   let query = supabase
     .from("posts")
     .select(`*, post_categories( categories (nombre, color) )`)
-    .eq("usuario_id", userId);
+    .eq("usuario_id", userId)
+    .order("created_at", { ascending: false });
 
   // Si se especifica estado, traer todos los posts del usuario con filtro por estado
   if (state && state !== "all") {
@@ -48,51 +34,38 @@ export const getUserPostsCount = async (userId, state = "all") => {
   return count;
 }
 
-export async function getSearchedPosts(searchTerm, page = 1, limit = 24, orderBy = "alphabetical-az", state, categories = []) {
-  if (limit === -1) {
-    limit = 1000000; // un número grande para traer todos los ítems
-  }
-  const offset = (page - 1) * limit;
+// Búsqueda paginada en servidor (RPC public.search_posts).
+// Devuelve { posts, total }. Las categorías se filtran con lógica AND.
+export async function searchPosts({
+  term = "",
+  categories = [],
+  orderBy = "alphabetical-az",
+  page = 0,
+  pageSize = 24,
+  state = "published",
+  signal,
+} = {}) {
+  const from = page * pageSize;
+  const to = from + pageSize - 1;
+  const ascending = orderBy !== "alphabetical-za";
+  const cats = [...new Set(categories.map((c) => c.toLowerCase()))];
 
-  // Construir query base
   let query = supabase
-    .from("posts")
-    .select("*, post_categories(categories(nombre, color))")
-    // .eq("estado", state);
+    .rpc("search_posts", { p_term: term, p_categories: cats }, { count: "exact" })
+    .select("*, post_categories(categories(nombre, color))");
 
-    if (state) {
-      query = query.eq("estado", state);
-    }
+  if (state) query = query.eq("estado", state);
 
-  // Filtrar por título si hay searchTerm
-  if (searchTerm && searchTerm.trim() !== "") {
-    query = query.ilike("titulo", `%${searchTerm}%`);
-  }
+  query = query
+    .order("titulo", { ascending })
+    .order("id", { ascending: true }) // desempate estable para que range() no repita ni salte posts
+    .range(from, to);
 
-  // Ordenar
-  query = query.order("titulo", { ascending: orderBy === "alphabetical-az" });
+  if (signal) query = query.abortSignal(signal);
 
-  // Si hay categorías, necesitamos traer todos y filtrar en cliente (AND)
-  if (categories.length > 0) {
-    const { data, error } = await query;
-    if (error) throw error;
-
-    // Filtrar: el post debe tener TODAS las categorías (AND)
-    const filtered = data.filter(post =>
-      categories.every(catName =>
-        post.post_categories.some(rel =>
-          rel.categories?.nombre.toLowerCase() === catName.toLowerCase()
-        )
-      )
-    );
-
-    return filtered.slice(offset, offset + limit);
-  }
-
-  // Sin categorías, aplicar paginación directa
-  const { data, error } = await query.range(offset, offset + limit - 1);
+  const { data, count, error } = await query;
   if (error) throw error;
-  return data;
+  return { posts: data ?? [], total: count ?? 0 };
 }
 
 export const getPostById = async (postId) => {
@@ -116,54 +89,67 @@ export const deletePost = async (postId) => {
   return data;
 }
 
-export const deleteImage = async (imageUrl) => {
-  const url = new URL(imageUrl);
-  const path = decodeURIComponent(
-    url.pathname.replace("/storage/v1/object/public/post-images/", "")
-  );
+const IMAGES_BUCKET = "post-images";
 
-  const { error } = await supabase
-    .storage
-    .from("post-images")
-    .remove([path]);
+// Sube una imagen ya optimizada (ver lib/images.js) y devuelve su URL pública.
+// El nombre es único, así que se puede cachear un año sin riesgo.
+export const uploadPostImage = async (userId, { blob, type, ext }) => {
+  const filePath = `${userId}/${crypto.randomUUID()}.${ext}`;
+  const { error } = await supabase.storage
+    .from(IMAGES_BUCKET)
+    .upload(filePath, blob, {
+      contentType: type,
+      cacheControl: "31536000",
+      upsert: false,
+    });
+  if (error) throw error;
 
-  if (error) {
-    console.error("❌ Error al borrar imagen:", error);
-    throw error;
-  }
-
-  console.log("✅ Imagen borrada correctamente:", path);
+  const { data } = supabase.storage.from(IMAGES_BUCKET).getPublicUrl(filePath);
+  return data.publicUrl;
 };
 
-/** deletePostCascade ... (sin cambios funcionales) */
+export const deleteImage = async (imageUrl) => {
+  const marker = `/storage/v1/object/public/${IMAGES_BUCKET}/`;
+  const { pathname } = new URL(imageUrl);
+  if (!pathname.includes(marker)) return; // no es una imagen de nuestro bucket
+  const path = decodeURIComponent(pathname.split(marker)[1]);
+
+  const { error } = await supabase.storage.from(IMAGES_BUCKET).remove([path]);
+  if (error) throw error;
+};
+
+// Borrado "best effort": si falla solo queda un archivo huérfano, no se rompe nada.
+export const deleteImageSafe = async (imageUrl) => {
+  if (!imageUrl) return;
+  try {
+    await deleteImage(imageUrl);
+  } catch (error) {
+    console.warn("Could not delete image:", imageUrl, error);
+  }
+};
+
+// Borra relaciones, post y, solo si todo fue bien, su imagen.
 export const deletePostCascade = async (postId) => {
   const { data: postRow, error: fetchErr } = await supabase
     .from("posts")
     .select("imagen")
     .eq("id", postId)
     .single();
-
   if (fetchErr) throw fetchErr;
 
   const { error: pcErr } = await supabase
     .from("post_categories")
     .delete()
     .eq("post_id", postId);
-
   if (pcErr) throw pcErr;
 
-  if (postRow?.imagen) {
-    const imageUrl = postRow.imagen;
-    await deleteImage(imageUrl);
-  }
-
-  const { data, error: postErr } = await supabase
+  const { error: postErr } = await supabase
     .from("posts")
     .delete()
     .eq("id", postId);
-
   if (postErr) throw postErr;
-  return data;
+
+  await deleteImageSafe(postRow?.imagen);
 };
 
 export const getAllCategories = async () => {
@@ -214,8 +200,14 @@ export const userCreatePost = async (
   const post = await createNewPost(
     title, description, link, imageUrl, userId, estado
   );
-  const categories = await createNewPostCategories(post.id, categoryIds);
-  return { post, categories };
+  try {
+    const categories = await createNewPostCategories(post.id, categoryIds);
+    return { post, categories };
+  } catch (error) {
+    // Sin categorías el post quedaría huérfano: deshacer.
+    await supabase.from("posts").delete().eq("id", post.id);
+    throw error;
+  }
 };
 
 export const updatePost = async (postId, updatedFields) => {

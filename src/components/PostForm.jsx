@@ -1,12 +1,16 @@
-import { useState, useEffect } from "react";
-import { addToast } from "@heroui/react";
-import { getAllCategories, userCreatePost, getPostById, updatePost, updatePostCategories, deleteImage } from "@lib/db.js";
+import { useState, useEffect, useRef } from "react";
+import { addToast } from "@lib/toast.js";
+import {
+  getAllCategories, userCreatePost, getPostById, updatePost, updatePostCategories,
+  uploadPostImage, deleteImageSafe,
+} from "@lib/db.js";
+import { optimizeImage, formatBytes } from "@lib/images.js";
 import { useAuthStore } from "@store/authStore.ts";
 import Label from "@components/Label.jsx";
 import Button from "@components/Button.jsx";
 import Modal from "@components/Modal.jsx";
-import { supabase } from '@lib/supabase.js'
 import Post from "@components/Post.jsx";
+import { safeUrl } from "@lib/url.js";
 
 export default function PostForm({ isNewPost = true, setActiveForm, postId = null, onPostCreated, onPostUpdated }) {
   const user = useAuthStore((state) => state.user);
@@ -16,55 +20,56 @@ export default function PostForm({ isNewPost = true, setActiveForm, postId = nul
   // Estados del form
   const [allCategories, setAllCategories] = useState([]);
   const [selectedCategoryIds, setSelectedCategoryIds] = useState([]);
-  const [imageFile, setImageFile] = useState(null);
   const [isDragging, setIsDragging] = useState(false);
   const [showSubmitModal, setShowSubmitModal] = useState(false);
   const [showCancelModal, setShowCancelModal] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
 
   // Campos controlados
   const [title, setTitle] = useState("");
   const [link, setLink] = useState("");
   const [description, setDescription] = useState("");
-  const [imagePreviewUrl, setImagePreviewUrl] = useState("");
+  const [currentImageUrl, setCurrentImageUrl] = useState(""); // imagen ya guardada (al editar)
 
-  // Carga categorías
+  // Imagen nueva: ya optimizada, lista para subir
+  const [newImage, setNewImage] = useState(null); // { blob, type, ext, width, height, originalSize, previewUrl }
+  const [processingImage, setProcessingImage] = useState(false);
+  const fileInputRef = useRef(null);
+
+  const previewImage = newImage?.previewUrl || currentImageUrl;
+
+  // Liberar la URL temporal de la vista previa cuando cambie o se desmonte
+  useEffect(() => {
+    const url = newImage?.previewUrl;
+    return () => {
+      if (url) URL.revokeObjectURL(url);
+    };
+  }, [newImage]);
+
+  // Carga categorías y, si se edita, el post
   useEffect(() => {
     getAllCategories()
       .then(setAllCategories)
       .catch(err => {
         console.error(err);
-        addToast({
-          title: "Error",
-          description: "Impossible to load categories",
-          color: "danger",
-        });
+        addToast({ title: "Error", description: "Impossible to load categories", color: "danger" });
       });
 
-
     if (!isNewPost && postId) {
-      console.log("Loading post for edit:", postId);
-      
-      // Cargar post para editar
       getPostById(postId)
         .then(post => {
           setTitle(post.titulo);
           setLink(post.enlace);
           setDescription(post.descripcion);
-          setImagePreviewUrl(post.imagen || "");
-          setSelectedCategoryIds(
-            post.post_categories.map((rel) => rel.categories.id)
-          );
+          setCurrentImageUrl(post.imagen || "");
+          setSelectedCategoryIds(post.post_categories.map((rel) => rel.categories.id));
         })
         .catch(err => {
           console.error(err);
-          addToast({
-            title: "Error",
-            description: "Could not load post",
-            color: "danger",
-          });
+          addToast({ title: "Error", description: "Could not load post", color: "danger" });
         });
     }
-  }, []);
+  }, [isNewPost, postId]);
 
   // Toggle categorías (guarda sólo el id)
   const handleCategoryChange = (categoryName, checked) => {
@@ -75,145 +80,102 @@ export default function PostForm({ isNewPost = true, setActiveForm, postId = nul
     );
   };
 
+  // Optimiza la imagen en cuanto se elige (redimensiona + WebP)
+  const handleImageFile = async (file) => {
+    if (!file) return;
+    setProcessingImage(true);
+    try {
+      const optimized = await optimizeImage(file);
+      setNewImage({
+        ...optimized,
+        originalSize: file.size,
+        previewUrl: URL.createObjectURL(optimized.blob),
+      });
+    } catch (err) {
+      addToast({ title: "Invalid image", description: err.message, color: "warning" });
+    } finally {
+      setProcessingImage(false);
+      if (fileInputRef.current) fileInputRef.current.value = "";
+    }
+  };
+
   // Drag & drop handlers
   const handleDragOver = e => { e.preventDefault(); setIsDragging(true); };
   const handleDragLeave = () => setIsDragging(false);
   const handleDrop = e => {
     e.preventDefault();
     setIsDragging(false);
-    const file = e.dataTransfer.files[0];
-    if (file?.type === "image/webp") {
-      setImageFile(file);
-      setImagePreviewUrl("");
-    } else {
-      addToast({
-        title: "Invalid format",
-        description: "Only .webp allowed",
-        color: "warning",
-      });
-    }
+    handleImageFile(e.dataTransfer.files[0]);
   };
-  const handleFileChange = e => {
-    const file = e.target.files[0];
-    if (file?.type === "image/webp"){
-      setImageFile(file);
-      setImagePreviewUrl("");
-    } else {
-      addToast({
-        title: "Invalid format",
-        description: "Only .webp allowed",
-        color: "warning",
-      });
-    }
-  };
+  const handleFileChange = e => handleImageFile(e.target.files[0]);
 
   // Validación del formulario antes de mostrar el modal
   const handleSubmitClick = (e) => {
     e.preventDefault();
-    
-    // Validaciones básicas antes de abrir el modal
+
     if (!user) {
       addToast({ title: "Access denied", description: "You must be logged in", color: "danger" });
       return;
     }
-    if (!title || !link || !description || selectedCategoryIds.length === 0) {
+    if (!title.trim() || !link.trim() || !description.trim() || selectedCategoryIds.length === 0) {
       addToast({ title: "Incomplete fields", description: "Fill in all fields and choose a category", color: "warning" });
       return;
     }
-    if (isNewPost && !imageFile) {
-      addToast({ title: "Image required", description: "Upload a .webp image", color: "warning" });
+    if (!safeUrl(link)) {
+      addToast({ title: "Invalid link", description: "Enter a valid http(s) URL, e.g. https://example.com", color: "warning" });
       return;
     }
-    if (!isNewPost && !imageFile && !imagePreviewUrl) {
-      addToast({ title: "Image required", description: "Upload a .webp image", color: "warning" });
+    if (!newImage && !currentImageUrl) {
+      addToast({ title: "Image required", description: "Upload an image for your post", color: "warning" });
       return;
     }
-    if (imageFile && imageFile.size > 100 * 1024) {
-      addToast({ title: "Image too heavy", description: "Must be less than 100 KB", color: "warning" });
-      return;
-    }
-    
-    // Si todas las validaciones pasan, mostrar el modal
+    if (processingImage) return;
+
     setShowSubmitModal(true);
   };
 
-  // Submit real (sin subida de imagen)
+  // Guardar. Orden seguro: subir imagen nueva → guardar post → borrar imagen vieja.
+  // Si algo falla, se limpia la imagen recién subida y la antigua sigue intacta.
   const handleSubmit = async () => {
+    if (submitting) return;
+    setSubmitting(true);
+    let uploadedUrl = null;
 
-    /* ─ 1) Eliminar imagen antigua si hay nueva ───────────────────────── */
-    if (!isNewPost && imageFile) {
-      const oldPost = await getPostById(postId);
-      if (oldPost?.imagen) {
-        await deleteImage(oldPost.imagen);
-      }
-    }
-
-    /* ─ 2) Inserta post + relación categorías ─────────── */
     try {
-      let imageToUse = "";
-
-      if (imageFile) {
-        // Si hay una nueva imagen, súbela
-        const filePath = `${user.id}/${Date.now()}.webp`;
-        const { error: uploadError } = await supabase
-          .storage
-          .from("post-images")
-          .upload(filePath, imageFile, { upsert: false });
-
-        if (uploadError) {
-          console.error(uploadError);
-          addToast({ title: "Error uploading image", description: uploadError.message, color: "danger" });
-          return;
-        }
-
-        const { data: urlData, error: urlError } = supabase
-          .storage
-          .from("post-images")
-          .getPublicUrl(filePath);
-
-        if (urlError) {
-          console.error(urlError);
-          addToast({ title: "Error URL", description: urlError.message, color: "danger" });
-          return;
-        }
-
-        imageToUse = urlData.publicUrl;
+      if (newImage) {
+        uploadedUrl = await uploadPostImage(user.id, newImage);
       }
 
       if (isNewPost) {
-        await userCreatePost(title, description, link, imageToUse, user.id, selectedCategoryIds);
-        addToast({ title: "Post created", description: "Post created successfully", color: "success" });
-        
-        // Callback para refrescar la lista de posts
-        if (onPostCreated) {
-          onPostCreated();
-        }
+        await userCreatePost(title.trim(), description.trim(), safeUrl(link), uploadedUrl, user.id, selectedCategoryIds);
+        addToast({ title: "Post created", description: "It will be visible once it's reviewed", color: "success" });
+        onPostCreated?.();
       } else {
         const updatedFields = {
-          titulo: title,
-          descripcion: description,
-          enlace: link,
-          estado: "pending"
+          titulo: title.trim(),
+          descripcion: description.trim(),
+          enlace: safeUrl(link),
+          estado: "pending",
         };
-
-        if (imageToUse) {
-          updatedFields.imagen = imageToUse;
-        }
+        if (uploadedUrl) updatedFields.imagen = uploadedUrl;
 
         await updatePost(postId, updatedFields);
         await updatePostCategories(postId, selectedCategoryIds);
-        addToast({ title: "Post updated", description: "Changes saved successfully", color: "success" });
-        
-        // Callback para refrescar la lista de posts
-        if (onPostUpdated) {
-          onPostUpdated();
+
+        if (uploadedUrl && currentImageUrl) {
+          await deleteImageSafe(currentImageUrl);
         }
+        addToast({ title: "Post updated", description: "Changes saved and sent for review", color: "success" });
+        onPostUpdated?.();
       }
 
       setActiveForm(false);
     } catch (err) {
       console.error(err);
-      addToast({ title: "Error", description: "Could not save post", color: "danger" });
+      if (uploadedUrl) await deleteImageSafe(uploadedUrl);
+      addToast({ title: "Error", description: err?.message || "Could not save post", color: "danger" });
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -279,20 +241,19 @@ export default function PostForm({ isNewPost = true, setActiveForm, postId = nul
           </div>
         </div>
 
-        {/* Image upload (preview local) */}
+        {/* Image upload: se optimiza en el navegador antes de subir */}
         <div className="hoverable flex flex-col gap-2 border border-dashed border-white/40 p-4 rounded-lg">
-          <label className="text-white/80">Image</label>
+          <label className="text-white/80">Image <span className="text-pink">*</span></label>
           <div
+            role="button"
+            tabIndex={0}
             onDragOver={handleDragOver}
             onDragLeave={handleDragLeave}
             onDrop={handleDrop}
-            onClick={() => document.getElementById("fileInput").click()}
+            onClick={() => fileInputRef.current?.click()}
+            onKeyDown={e => (e.key === "Enter" || e.key === " ") && fileInputRef.current?.click()}
             style={{
-              backgroundImage: (imageFile instanceof File)
-                ? `url(${URL.createObjectURL(imageFile)})`
-                : imagePreviewUrl
-                ? `url(${imagePreviewUrl})`
-                : "none",
+              backgroundImage: previewImage ? `url(${previewImage})` : "none",
               backgroundSize: "cover",
               backgroundPosition: "center",
             }}
@@ -301,7 +262,7 @@ export default function PostForm({ isNewPost = true, setActiveForm, postId = nul
               transition-all duration-200
               ${isDragging
                 ? "border-pink bg-pink/10"
-                : imageFile || imagePreviewUrl
+                : previewImage
                 ? "border-transparent"
                 : "border-dashed border-white/40 hover:border-pink hover:bg-pink/5"
               }
@@ -309,19 +270,23 @@ export default function PostForm({ isNewPost = true, setActiveForm, postId = nul
           >
             <div className="absolute inset-0 bg-black/30 rounded-lg flex items-center justify-center">
               <span className="text-white text-sm">
-                {imageFile || imagePreviewUrl ? "Change image" : "Click or drag & drop a .webp"}
+                {processingImage
+                  ? "Optimizing image..."
+                  : previewImage ? "Change image" : "Click or drag & drop an image"}
               </span>
             </div>
             <input
-              id="fileInput"
+              ref={fileInputRef}
               type="file"
-              accept=".webp"
+              accept="image/png,image/jpeg,image/webp,image/avif,image/gif"
               className="hidden"
               onChange={handleFileChange}
             />
           </div>
           <p className="text-xs text-white/60 italic">
-            * Max 100KB, .webp format only
+            {newImage
+              ? `Optimized: ${formatBytes(newImage.originalSize)} → ${formatBytes(newImage.blob.size)} (${newImage.width}×${newImage.height})`
+              : "PNG, JPG, WebP, AVIF or GIF. It will be resized and compressed automatically."}
           </p>
         </div>
 
@@ -331,13 +296,16 @@ export default function PostForm({ isNewPost = true, setActiveForm, postId = nul
             onClick={handleCancelClick}
             type="danger"
             className="min-w-[100px]"
+            disabled={submitting}
           >
             Cancel
           </Button>
           <Button
+            htmlType="submit"
             className="min-w-[100px]"
+            disabled={submitting || processingImage}
           >
-            {buttonText}
+            {submitting ? "Saving..." : buttonText}
           </Button>
         </div>
       </form>
@@ -373,11 +341,7 @@ export default function PostForm({ isNewPost = true, setActiveForm, postId = nul
             id={postId}
             title={title || "Enter a title..."}
             link={link || "#"}
-            image={
-              imageFile instanceof File 
-                ? URL.createObjectURL(imageFile)
-                : imagePreviewUrl || "/wallpaper.webp"
-            }
+            image={previewImage || "/wallpaper.webp"}
             categories={
               // Convertir selectedCategoryIds a la estructura esperada por Post
               selectedCategoryIds.map(categoryId => {
