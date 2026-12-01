@@ -1,12 +1,11 @@
 // Genera .env.development.local apuntando al Supabase local (Docker).
 // Vite solo carga ese fichero con `pnpm dev`; `pnpm dev:remote` y `pnpm build`
 // siguen usando .env (producción).
-import { execFileSync } from "node:child_process";
+import { execSync } from "node:child_process";
 import { writeFileSync } from "node:fs";
 
-const out = execFileSync("pnpm", ["exec", "supabase", "status", "-o", "env"], {
+const out = execSync("pnpm exec supabase status -o env", {
   encoding: "utf8",
-  shell: process.platform === "win32",
 });
 
 const vars = Object.fromEntries(

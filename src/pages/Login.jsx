@@ -5,6 +5,10 @@ import AnimatedBg from "@components/AnimatedBg.jsx";
 import Loader from "@components/Loader.jsx";
 import Button from "@components/Button.jsx";
 import { FaGoogle, FaGithub, FaTwitch } from "react-icons/fa";
+import { supabase } from "@lib/supabase.js";
+
+// Solo con `pnpm dev` contra el Supabase local (ver supabase/seed.sql)
+const isLocalDb = import.meta.env.DEV && /127\.0\.0\.1|localhost/.test(import.meta.env.VITE_SUPABASE_URL);
 
 export default function Login() {
     const user = useAuthStore((state) => state.user);
@@ -24,6 +28,9 @@ export default function Login() {
         await loginWithProvider(provider);
         setLoading(false);
     };
+
+    const devLogin = (email) =>
+        supabase.auth.signInWithPassword({ email, password: "password123" });
 
     return (
         <main className="grid grid-cols-1 md:grid-cols-2 h-screen text-white p-8">
@@ -50,6 +57,12 @@ export default function Login() {
                     <FaTwitch className="size-5" />
                     <p className="self-center">Continue with Twitch</p>
                 </Button>
+                {isLocalDb && (
+                    <div className="flex gap-2 text-xs">
+                        <Button onClick={() => devLogin("admin@utools.local")}>Dev: admin</Button>
+                        <Button onClick={() => devLogin("user@utools.local")}>Dev: user</Button>
+                    </div>
+                )}
             </section>
         </main>
     );
