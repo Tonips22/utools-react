@@ -40,4 +40,4 @@ notas.txt
 # MacOS
 *.DS_Store
 # Windows
-Thumbs.db
+Thumbs.db!.env.example

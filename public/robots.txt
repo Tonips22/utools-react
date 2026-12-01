@@ -1,5 +1,5 @@
 # Robots.txt for Utools - Developer Tools Platform
-# https://utools-agt.vercel.app/
+# https://utools.tonygt.dev/
 
 User-agent: *
 Allow: /
@@ -31,7 +31,5 @@ Allow: *.svg
 Allow: *.ico
 
 # Sitemap location
-Sitemap: https://utools-agt.vercel.app/sitemap.xml
+Sitemap: https://utools.tonygt.dev/sitemap.xml
 
-# Crawl delay (be respectful to server resources)
-Crawl-delay: 1

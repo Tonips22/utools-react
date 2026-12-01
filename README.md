@@ -113,6 +113,35 @@ src/
 | Purple     | `#901BCA` | Gradients and effects  |
 | Light-Blue | `#00EEF3` | Status indicators      |
 
+## 🧑‍💻 Development
+
+Requirements: Node ≥ 22.22, pnpm 12 (`corepack enable`), Docker Desktop.
+
+```bash
+pnpm install
+pnpm db:start        # Local Supabase (Docker) with migrations + seed; writes .env.development.local
+pnpm dev             # App against the local database → http://localhost:5173
+pnpm dev:remote      # App against production (uses .env)
+```
+
+Local users (only shown on the login page with the local database): `admin@utools.local` and `user@utools.local`, password `password123`. Supabase Studio: http://127.0.0.1:54323
+
+### Database changes
+
+```bash
+pnpm db:new <name>   # New file in supabase/migrations/
+pnpm db:reset        # Rebuild the local DB from scratch (migrations + seed)
+pnpm db:test         # pgTAP tests in supabase/tests/
+pnpm db:types        # Regenerate TypeScript types
+pnpm db:push         # Apply pending migrations to production (after the PR is merged)
+```
+
+Never edit production from the SQL Editor: every change is a migration in a PR.
+
+### Checks
+
+`pnpm check` runs lint + unit tests + build. CI (`.github/workflows/ci.yml`) also rebuilds the database from the migrations and runs the database tests on every PR.
+
 ## 👨‍💻 Author
 
 **Antonio García Torres**
@@ -146,7 +175,7 @@ If Utools has been useful to you, consider supporting its development:
 
 <div align="center">
 
-**[🌐 Visit Utools](https://utools-agt.vercel.app/)** | **[🐛 Report Issue](https://github.com/Tonips22/utools-react/issues)**
+**[🌐 Visit Utools](https://utools.tonygt.dev/)** | **[🐛 Report Issue](https://github.com/Tonips22/utools-react/issues)**
 
 *Developed with ❤️ by the developer community*
 
