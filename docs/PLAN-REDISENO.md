@@ -144,7 +144,7 @@ Se eliminan: landing de marketing, `/search` (redirige a `/`), `/dashboard/*` (r
    - `db:start` / `db:reset` → BD local en Docker con migraciones + seed
    - `db:push` → aplica a producción solo lo que falte
    - `db:types` → genera `src/lib/database.types.ts`
-6. Entorno local: `supabase start` (requiere Docker Desktop) + `.env.local` apuntando a `http://127.0.0.1:54321`. **Sin Docker:** segundo proyecto Supabase gratuito como *staging* y variables de *Preview* de Vercel apuntando a él.
+6. Entorno local: `supabase start` (requiere Docker Desktop) + `.env.development.local` apuntando a `http://127.0.0.1:55321` (puertos 553xx para no chocar con sello/yatti). **Sin Docker:** segundo proyecto Supabase gratuito como *staging* y variables de *Preview* de Vercel apuntando a él.
 7. (Opcional) GitHub Action que ejecuta `supabase db push` al mergear en `main`.
 
 Resultado: cambiar la BD = `pnpm db:new x` → escribir SQL → `pnpm db:reset` (probar en local) → PR → `pnpm db:push`. Se acabó el SQL Editor.

@@ -124,7 +124,7 @@ pnpm dev             # App against the local database → http://localhost:5173
 pnpm dev:remote      # App against production (uses .env)
 ```
 
-Local users (only shown on the login page with the local database): `admin@utools.local` and `user@utools.local`, password `password123`. Supabase Studio: http://127.0.0.1:54323
+Local users (only shown on the login page with the local database): `admin@utools.local` and `user@utools.local`, password `password123`. Supabase Studio: http://127.0.0.1:55323 (Mailpit: http://127.0.0.1:55324)
 
 ### Database changes
 

@@ -1,12 +1,11 @@
 name: CI
 
+# Solo en PRs: main no se vuelve a comprobar al fusionar (proyecto personal, un solo desarrollador).
 on:
   pull_request:
-  push:
-    branches: [main]
 
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.event.pull_request.number }}
   cancel-in-progress: true
 
 jobs:
