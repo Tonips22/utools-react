@@ -163,28 +163,15 @@ Migración `20261201200729_data_model_v2.sql`, aditiva y compatible con el front
 - **Movido a la Fase 7:** `estado` como enum y el renombrado de columnas a inglés (las políticas dependen de la columna; se hace todo junto cuando el frontend viejo ya no exista).
 - **Movido a la Fase 6:** email al admin con posts pendientes (Database Webhook + Edge Function + Resend).
 
-### Fase 2 · Arquitectura frontend (M)
-- **TypeScript en todo** con los tipos generados por `db:types`.
-- Estructura por funcionalidad:
-  ```
-  src/
-    app/        (router, layout, providers)
-    features/
-      catalog/  (explorador, tarjeta, filtros)
-      submit/   (formulario, metadata, imágenes)
-      account/
-      admin/
-      auth/
-    ui/         (Button, Input, Chip, Dialog, Menu, Skeleton)
-    lib/        (supabase, api, url, images)
-  ```
-- **TanStack Query** para datos remotos: caché, reintentos, invalidación tras mutaciones. Sustituye los `useEffect` + `useState` de loading/error escritos a mano.
-- **Catálogo cargado una vez** (solo campos de tarjeta, ≈ 15 KB gzip), cacheado en `localStorage` con *stale-while-revalidate*: la segunda visita pinta al instante. Búsqueda, filtro y orden en memoria (sin red, sin debounce). El "load more" pasa a ser solo de *render* (24 en 24 con `IntersectionObserver`). Si algún día hay más de 2 000 posts, se vuelve a la RPC paginada (`search_posts` se queda en la BD).
-- **supabase-js en carga diferida**: el catálogo público se pide con `fetch` directo a PostgREST. La librería solo se descarga en `/login`, `/submit`, `/account`, `/admin` o si hay sesión guardada en `localStorage`. Ahorra **≈ 57 KB gzip** en la primera visita.
-- Auth: guard de rutas único (`<RequireAuth admin?>`) que espera a que cargue el perfil antes de decidir (corrige el bug de Admin).
-- Borrar: Home, Parking, Cursor, AnimatedBg, GradientText, Dropdown y Modal caseros (→ `<dialog>` nativo y Popover API), Loader, `_redirects`, `tailwind-animations`.
-- Iconos: `lucide-react` (iconos sueltos tree-shakeables) en vez de 5 packs de `react-icons`.
-- `vercel.json` con `rewrites` + cabeceras de seguridad + `Cache-Control: immutable` en `/assets/*`.
+### Fase 2 · Arquitectura frontend (M) ✅
+- Estructura: `src/app` (router + providers), `src/features/{catalog,auth,account,submit,admin}`, `src/ui`, `src/layout`, `src/lib`, `src/pages`. Alias único `@/`.
+- TypeScript (`tsconfig` estricto + `pnpm typecheck` en CI) en todo lo nuevo. **Pendiente de pasar a TS cuando se rediseñen:** `features/account/*.jsx` (Fase 5) y `features/submit/PostForm.jsx` (Fase 4).
+- Catálogo (`features/catalog`): se descarga entero con `fetch` (sin supabase-js), se cachea en `localStorage` y se refresca en segundo plano (TanStack Query, `staleTime` 5 min). Búsqueda sin tildes en título + dominio + descripción, filtro de **una** categoría, orden *Most relevant / Newest / A→Z / Z→A*, scroll infinito por render (24 en 24) y registro de clics (1 por post y día). Modelo en inglés: la traducción de columnas vive solo en `features/catalog/api.ts`.
+- Rutas: el explorador es `/`; `/search?…` redirige a `/?…`. Fuera la landing y el modo *Parking* (la variable `VITE_PARKING` de Vercel ya no se usa).
+- Auth (`features/auth`): supabase-js solo se descarga si hay sesión guardada, al volver de OAuth o al entrar en `/login`. `<RequireAuth admin>` espera al perfil (arreglado el bug del admin).
+- UI: se mantienen el hover de los botones (escala + halo con degradado, `Glow` en `ui/Button.tsx`), el cursor que sigue al ratón (reescrito sin MutationObserver ni re-renders) y el login con fondo animado. `ConfirmDialog` con `<dialog>` nativo, iconos de `lucide-react` + SVG propios para marcas. Fuera `GradientText`, `react-icons` y `tailwind-animations`.
+- Login en local: Google/GitHub/Twitch no existen en el Supabase local; los botones se desactivan y se usan los usuarios de prueba (o `pnpm dev:remote`).
+- Carga inicial de `/`: ≈ 115 KB gzip de JS (antes ≈ 165 KB). El resto es React (68 KB): se revisará en la Fase 7.
 
 ### Fase 3 · Rediseño del explorador (L)
 - **Layout**: header compacto y fijo (logo · buscador · "+ Add" · avatar/Sign in). Debajo, chips de categoría con contador y scroll horizontal, y selector de orden. Grid responsive.

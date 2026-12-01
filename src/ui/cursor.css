@@ -1,0 +1,63 @@
+/* Cursor que sigue al ratón (diseño original) */
+.cursor-wrapper {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 9999;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+  contain: layout style paint;
+  will-change: transform;
+}
+
+.cursor-wrapper.cursor-visible {
+  opacity: 1;
+}
+
+.circle {
+  height: 12px;
+  width: 12px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--light-blue), var(--purple), var(--pink));
+  pointer-events: none;
+  transition: all 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+  animation: cursor-rotate 5s linear infinite;
+  transform-origin: center;
+  will-change: transform, width, height;
+  backface-visibility: hidden;
+}
+
+.circle.active-circle {
+  height: 60px;
+  width: 60px;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  mix-blend-mode: exclusion;
+  opacity: 0.4;
+}
+
+@keyframes cursor-rotate {
+  to {
+    transform: rotate(360deg) translateZ(0);
+  }
+}
+
+@supports not (backdrop-filter: blur(8px)) {
+  .circle.active-circle {
+    background: rgba(254, 75, 165, 0.6);
+  }
+}
+
+/* Solo con ratón y pantallas grandes */
+@media (hover: none), (pointer: coarse), (max-width: 768px) {
+  .cursor-wrapper {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .circle {
+    animation: none;
+  }
+}
