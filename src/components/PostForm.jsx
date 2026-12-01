@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { addToast } from "@heroui/react";
+import { addToast } from "@lib/toast.js";
 import { getAllCategories, userCreatePost, getPostById, updatePost, updatePostCategories, deleteImage } from "@lib/db.js";
 import { useAuthStore } from "@store/authStore.ts";
 import Label from "@components/Label.jsx";
@@ -340,6 +340,7 @@ export default function PostForm({ isNewPost = true, setActiveForm, postId = nul
             Cancel
           </Button>
           <Button
+            htmlType="submit"
             className="min-w-[100px]"
           >
             {buttonText}

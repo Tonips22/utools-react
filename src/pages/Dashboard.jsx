@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { useNavigate, Outlet } from "react-router-dom";
+import { useNavigate, Outlet } from 'react-router';
 import { useAuthStore } from "@store/authStore.ts";
 import Sidebar from "@components/Sidebar.jsx";
 import Footer from "@sections/Footer.jsx";

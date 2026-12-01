@@ -1,5 +1,6 @@
-interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
-  type?: "submit" | "danger" | "cancel"; // Submit --> Degradado, Danger --> Rojo, Cancel --> Gris
+interface ButtonProps extends Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, "type"> {
+  type?: "submit" | "danger" | "cancel"; // Estilo visual: Submit --> Degradado, Danger --> Rojo, Cancel --> Gris
+  htmlType?: "button" | "submit" | "reset"; // Tipo real del <button>. Por defecto "button" para no enviar formularios sin querer
 
 }
 
@@ -9,14 +10,16 @@ export default function Button({
   disabled = false,
   type = "submit",
   className = "",
+  htmlType = "button",
   ...props 
-}) {
+}: ButtonProps) {
   const baseClasses = "hoverable flex items-center justify-center gap-2 bg-dark backdrop-blur-sm rounded-2xl px-4 py-2 border border-white/10 hover:border-white/30 hover:scale-105 active:scale-95 transition-all duration-200 relative group disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100 cursor-pointer";
   
   const combinedClasses = `${baseClasses} ${className}`;
 
   return (
     <button
+      type={htmlType}
       onClick={onClick}
       disabled={disabled}
       className={combinedClasses}

@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useCallback } from "react";
-import { useSearchParams } from "react-router-dom";
+import { useSearchParams } from 'react-router';
 import Header from "@sections/Header.jsx";
 import Post from "@components/Post.jsx";
 import Button from "@components/Button.jsx";
@@ -24,15 +24,24 @@ function Search() {
   const orderBy = searchParams.get("orderBy") || DEFAULT_ORDER;
   const categoriesKey = searchParams.getAll("category").join(",");
 
-  const [posts, setPosts] = useState([]);
-  const [total, setTotal] = useState(0);
-  const [page, setPage] = useState(0);
+  // Identifica la combinación de filtros actual. Todo el estado de carga
+  // se guarda "etiquetado" con esta clave, así al cambiar de filtros el
+  // estado anterior deja de aplicar automáticamente (sin resets en efectos).
+  const filtersKey = `${searchTerm}|${orderBy}|${categoriesKey}`;
+
+  const [result, setResult] = useState({ key: null, posts: [], total: 0, page: 0 });
+  const [error, setError] = useState(null);                   // { key, page }
+  const [loadingMoreKey, setLoadingMoreKey] = useState(null); // filtersKey mientras carga "Load more"
   const [categories, setCategories] = useState([]);
-  const [loading, setLoading] = useState(true);       // primera página
-  const [loadingMore, setLoadingMore] = useState(false); // páginas siguientes
-  const [errorPage, setErrorPage] = useState(null); // página que falló (null = sin error)
 
   const abortRef = useRef(null);
+
+  const isCurrent = (entry) => entry?.key === filtersKey;
+  const errorPage = isCurrent(error) ? error.page : null;    // página que falló (null = sin error)
+  const loading = !isCurrent(result) && errorPage !== 0;     // cargando la primera página
+  const loadingMore = loadingMoreKey === filtersKey;
+  const posts = isCurrent(result) ? result.posts : [];
+  const total = isCurrent(result) ? result.total : 0;
   const hasMore = posts.length < total;
 
   useEffect(() => {
@@ -40,48 +49,53 @@ function Search() {
   }, []);
 
   // Carga una página. page 0 = reemplaza resultados; >0 = los añade al final.
-  const fetchPage = useCallback(async (pageToLoad) => {
+  const loadPage = useCallback((pageToLoad) => {
     // Cancela la petición anterior: si el usuario escribe rápido,
     // una respuesta vieja nunca pisa a una nueva.
     abortRef.current?.abort();
     const controller = new AbortController();
     abortRef.current = controller;
+    const { signal } = controller;
 
-    const isFirstPage = pageToLoad === 0;
-    isFirstPage ? setLoading(true) : setLoadingMore(true);
-    setErrorPage(null);
-
-    try {
-      const { posts: newPosts, total: newTotal } = await searchPosts({
-        term: searchTerm,
-        categories: categoriesKey ? categoriesKey.split(",") : [],
-        orderBy,
-        page: pageToLoad,
-        pageSize: PAGE_SIZE,
-        signal: controller.signal,
+    searchPosts({
+      term: searchTerm,
+      categories: categoriesKey ? categoriesKey.split(",") : [],
+      orderBy,
+      page: pageToLoad,
+      pageSize: PAGE_SIZE,
+      signal,
+    })
+      .then(({ posts: newPosts, total: newTotal }) => {
+        if (signal.aborted) return;
+        setResult((prev) => ({
+          key: filtersKey,
+          posts: pageToLoad === 0 || prev.key !== filtersKey ? newPosts : [...prev.posts, ...newPosts],
+          total: newTotal,
+          page: pageToLoad,
+        }));
+        setError(null);
+      })
+      .catch((err) => {
+        if (signal.aborted) return;
+        console.error("Error fetching posts:", err);
+        setError({ key: filtersKey, page: pageToLoad });
+      })
+      .finally(() => {
+        if (!signal.aborted) setLoadingMoreKey(null);
       });
-      if (controller.signal.aborted) return;
-
-      setPosts((prev) => (isFirstPage ? newPosts : [...prev, ...newPosts]));
-      setTotal(newTotal);
-      setPage(pageToLoad);
-    } catch (err) {
-      if (controller.signal.aborted) return;
-      console.error("Error fetching posts:", err);
-      setErrorPage(pageToLoad);
-    } finally {
-      if (!controller.signal.aborted) {
-        setLoading(false);
-        setLoadingMore(false);
-      }
-    }
-  }, [searchTerm, categoriesKey, orderBy]);
+  }, [filtersKey, searchTerm, categoriesKey, orderBy]);
 
   // Cuando cambian los filtros, vuelve a la primera página.
   useEffect(() => {
-    fetchPage(0);
+    loadPage(0);
     return () => abortRef.current?.abort();
-  }, [fetchPage]);
+  }, [loadPage]);
+
+  const handleLoadMore = () => {
+    if (loadingMore) return;
+    setLoadingMoreKey(filtersKey);
+    loadPage(errorPage ?? result.page + 1);
+  };
 
   useEffect(() => {
     getAllCategories()
@@ -224,7 +238,7 @@ function Search() {
         <div className="flex justify-center mt-8">
           <Button
             className="font-semibold z-[990] min-w-[120px] min-h-[48px] text-white"
-            onClick={() => !loadingMore && fetchPage(errorPage ?? page + 1)}
+            onClick={handleLoadMore}
           >
             {loadingMore ? "Loading..." : errorPage !== null ? "Retry" : "Load more"}
           </Button>

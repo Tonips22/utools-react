@@ -1,5 +1,5 @@
-import { useState, useEffect, useRef } from "react";
-import { useNavigate } from "react-router-dom";
+import { useState, useEffect, useCallback } from "react";
+import { useNavigate } from 'react-router';
 import { useAuthStore } from "@store/authStore.ts";
 import Post from "@components/Post.jsx";
 import Button from "@components/Button.jsx";
@@ -15,61 +15,37 @@ export default function MyPosts() {
     const [posts, setPosts] = useState([]);
     const [loading, setLoading] = useState(true);
     const [activeForm, setActiveForm] = useState(false);
-    const hasFetched = useRef(false);
-
     const SKELETON_COUNT = 8;
+
+    // Carga (o recarga) los posts del usuario. No marca loading=true:
+    // la primera vez ya empieza en true y las recargas no muestran skeletons.
+    const loadPosts = useCallback(() => {
+        if (!user) return;
+        getUserPosts(user.id, "all")
+            .then(setPosts)
+            .catch((error) => console.error("Error fetching posts:", error))
+            .finally(() => setLoading(false));
+    }, [user]);
 
     useEffect(() => {
         if (!user) {
-          navigate("/login");
-          return;
-        } 
-        
-        if (!hasFetched.current) {
-          hasFetched.current = true;
-          fetchPosts(); 
-          document.title = "My Posts | Utools";
+            navigate("/login");
+            return;
         }
-      }, [user, navigate]);
+        loadPosts();
+    }, [user, navigate, loadPosts]);
 
-      useEffect(() => {
-        if(activeForm){
-          document.body.style.overflow = "hidden";
-        } else {
-          document.body.style.overflow = "auto";
-        }
-        
+    useEffect(() => {
+        document.body.style.overflow = activeForm ? "hidden" : "auto";
         return () => {
-          document.body.style.overflow = "auto";
+            document.body.style.overflow = "auto";
         };
-      }, [activeForm]);
+    }, [activeForm]);
 
-      const fetchPosts = async () => {
-        if (!user) return;
-      
-        setLoading(true);
-        try {
-          const data = await getUserPosts(user.id, "all");
-          setPosts(data);
-        } catch (error) {
-          console.error("Error fetching posts:", error);
-        } finally {
-          setLoading(false);
-        }
-      }
-
-      const refreshPosts = async () => {
-        if (!user) return;
-        try {
-          const data = await getUserPosts(user.id, "all");
-          setPosts(data);
-        } catch (error) {
-          console.error("Error refreshing posts:", error);
-        }
-      }      
 
     return (
         <div className="flex-1 p-8">
+            <title>My Posts | Utools</title>
             <ScrollToButton />
             <div className="mb-8 flex justify-between items-center">
                 <h1 className="font-primary text-5xl">My Posts</h1>
@@ -98,8 +74,8 @@ export default function MyPosts() {
                       categories={post.post_categories}
                       showStatus={true}
                       status={post.estado}
-                      onPostDeleted={refreshPosts}
-                      onPostUpdated={refreshPosts}
+                      onPostDeleted={loadPosts}
+                      onPostUpdated={loadPosts}
                     >
                     {post.descripcion}
                     </Post>
@@ -128,7 +104,7 @@ export default function MyPosts() {
                   <PostForm
                     isNewPost={true}
                     setActiveForm={setActiveForm}
-                    onPostCreated={refreshPosts}
+                    onPostCreated={loadPosts}
                   />
                 </div>
             )}

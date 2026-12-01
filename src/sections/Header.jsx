@@ -1,6 +1,6 @@
 import { useAuthStore } from "@store/authStore.ts";
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate } from 'react-router';
 import { RiUserFill } from "react-icons/ri";
 import { FaSignOutAlt } from "react-icons/fa";
 import { RxDashboard } from "react-icons/rx";

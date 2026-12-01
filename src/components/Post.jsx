@@ -3,7 +3,7 @@ import Label from "@components/Label.jsx";
 import { TbDotsVertical } from "react-icons/tb";
 import { FaPen } from "react-icons/fa";
 import { FaTrashAlt } from "react-icons/fa";
-import { addToast } from "@heroui/react";
+import { addToast } from "@lib/toast.js";
 import { deletePostCascade } from "@lib/db.js";
 import PostForm from "@components/PostForm.jsx";
 import Modal from "@components/Modal.jsx";

@@ -1,6 +1,6 @@
 import { useAuthStore } from "@store/authStore.ts";
 import { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate } from 'react-router';
 import AnimatedBg from "@components/AnimatedBg.jsx";
 import Loader from "@components/Loader.jsx";
 import Button from "@components/Button.jsx";
@@ -11,8 +11,6 @@ export default function Login() {
     const loginWithProvider = useAuthStore((state) => state.loginWithProvider);
     const [loading, setLoading] = useState(false);
     const navigate = useNavigate();
-    const title = "Login | Utools";
-    document.title = title;
 
     // Redirigir si el usuario ya está autenticado
     useEffect(() => {
@@ -29,6 +27,7 @@ export default function Login() {
 
     return (
         <main className="grid grid-cols-1 md:grid-cols-2 h-screen text-white p-8">
+            <title>Login | Utools</title>
             <section className="flex flex-col items-center justify-center p-8 rounded-lg relative">
                 <AnimatedBg />
                 <h1 className="z-20 text-2xl">Welcome to</h1>

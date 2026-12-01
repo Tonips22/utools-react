@@ -1,11 +1,10 @@
-import { Link } from 'react-router-dom';
+import { Link } from 'react-router';
 import AnimatedBg from '@components/AnimatedBg.jsx';
 
 const NotFound = () => {
-  const title = "Page Not Found | Utools";
-  document.title = title;
   return (
     <div className="min-h-screen flex flex-col items-center justify-center text-center px-4">
+      <title>Page Not Found | Utools</title>
       <AnimatedBg/>
       <h1 className="text-8xl font-primary font-bold mb-4 z-10">404</h1>
       <p className="text-xl mb-6 z-10">Oops! Page not found.</p>
