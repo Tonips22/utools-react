@@ -13,7 +13,7 @@ import "./cursor.css";
 //   otros interactivos              → anillo blanco centrado en la punta
 // Y en cada clic, una ráfaga de partículas blanca (verde/roja/gris en botones de acción).
 
-const INTERACTIVE = "a[href], button:not(:disabled), label, select, summary, input, textarea, [role='button'], [role='tab'], [data-cursor]";
+const INTERACTIVE = "a[href], button:not(:disabled), label, select, summary, input, textarea, [role='button'], [role='tab'], [role='option'], [data-cursor]";
 const BUTTON_KINDS = new Set(["primary", "danger", "success", "neutral"]);
 const TRAIL = 4;
 const HEAD_EASE = 0.32;

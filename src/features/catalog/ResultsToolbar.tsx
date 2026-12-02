@@ -1,5 +1,6 @@
-import { ArrowUpDown, LayoutGrid, List } from "lucide-react";
-import { SORTS, type SortKey } from "./filter";
+import { LayoutGrid, List } from "lucide-react";
+import SortMenu from "./SortMenu";
+import type { SortKey } from "./filter";
 import type { View } from "./view";
 
 type ResultsToolbarProps = {
@@ -22,21 +23,7 @@ export default function ResultsToolbar({ count, sort, onSort, view, onView }: Re
       <p aria-live="polite">{count !== null && `${count} ${count === 1 ? "tool" : "tools"}`}</p>
 
       <div className="flex items-center gap-2">
-        <label className="hover-soft relative flex items-center gap-2 rounded-full border px-3 py-1.5 cursor-pointer">
-          <ArrowUpDown size={14} aria-hidden="true" />
-          <span className="sr-only">Sort by</span>
-          <select
-            value={sort}
-            onChange={(e) => onSort(e.target.value as SortKey)}
-            className="appearance-none bg-transparent text-white outline-none cursor-pointer pr-1"
-          >
-            {Object.entries(SORTS).map(([key, label]) => (
-              <option key={key} value={key} className="bg-dark">
-                {label}
-              </option>
-            ))}
-          </select>
-        </label>
+        <SortMenu value={sort} onChange={onSort} />
 
         <div role="radiogroup" aria-label="View" className="flex rounded-full border border-white/10 p-0.5">
           {VIEWS.map(({ value, label, Icon }) => (

@@ -1,5 +1,6 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ChevronDown } from "lucide-react";
+import { useDismiss } from "@/ui/useDismiss";
 import CategoryIcon from "./CategoryIcon";
 import type { Category } from "./types";
 
@@ -46,17 +47,7 @@ export default function CategoryTabs({ categories, counts, total, selected, onSe
   // "More": se cierra con Escape o al hacer clic fuera
   const [open, setOpen] = useState(false);
   const moreRef = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!open) return;
-    const onDown = (e: PointerEvent) => !moreRef.current?.contains(e.target as Node) && setOpen(false);
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
-    document.addEventListener("pointerdown", onDown);
-    document.addEventListener("keydown", onKey);
-    return () => {
-      document.removeEventListener("pointerdown", onDown);
-      document.removeEventListener("keydown", onKey);
-    };
-  }, [open]);
+  useDismiss(moreRef, open, () => setOpen(false));
 
   const tab = (active: boolean) =>
     `relative shrink-0 inline-flex items-center gap-1.5 px-3 py-2.5 text-sm cursor-pointer transition-colors ${
