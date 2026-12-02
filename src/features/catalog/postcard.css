@@ -1,0 +1,41 @@
+/* Tarjeta "holo": inclinación 3D + brillo holográfico que siguen al ratón.
+   Las variables las escribe PostCard en pointermove; solo se anima transform/opacity. */
+.holo-card {
+  --rx: 0deg;
+  --ry: 0deg;
+  --mx: 50%;
+  --my: 50%;
+  transform: perspective(900px) rotateX(var(--rx)) rotateY(var(--ry));
+  transition: transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.3s ease, border-color 0.3s ease;
+}
+.holo-card:hover {
+  transition: transform 0.08s linear, box-shadow 0.3s ease, border-color 0.3s ease;
+  border-color: rgb(255 255 255 / 0.2);
+  box-shadow: 0 24px 50px -24px rgb(144 27 202 / 0.6);
+}
+.holo-card:active {
+  scale: 0.98;
+}
+.holo-shine {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.3s ease;
+  background:
+    radial-gradient(circle at var(--mx) var(--my), rgb(255 255 255 / 0.22), transparent 45%),
+    linear-gradient(115deg, transparent 20%, rgb(0 238 243 / 0.18) 40%, rgb(254 75 165 / 0.18) 60%, transparent 80%);
+  background-size: 100% 100%, 250% 250%;
+  background-position: center, var(--mx) var(--my);
+  mix-blend-mode: color-dodge;
+}
+.holo-card:hover .holo-shine {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .holo-card,
+  .holo-card:hover {
+    transform: none;
+  }
+}

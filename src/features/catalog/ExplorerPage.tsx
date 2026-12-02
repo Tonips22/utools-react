@@ -1,14 +1,18 @@
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
-import { useSearchParams } from "react-router";
+import { useLocation, useNavigationType, useSearchParams } from "react-router";
 import Header from "@/layout/Header";
 import Footer from "@/layout/Footer";
-import Button from "@/ui/Button";
 import Skeleton from "@/ui/Skeleton";
 import SearchBar from "./SearchBar";
-import CategoryFilter from "./CategoryFilter";
+import CategoryTabs from "./CategoryTabs";
 import PostCard from "./PostCard";
+import PostRow from "./PostRow";
+import ResultsToolbar from "./ResultsToolbar";
+import { EmptyState, ErrorState } from "./EmptyState";
 import { useCatalog } from "./useCatalog";
-import { buildSearchIndex, DEFAULT_SORT, filterPosts, isSortKey, sortPosts, SORTS, type SortKey } from "./filter";
+import { buildSearchIndex, DEFAULT_SORT, filterPosts, isSortKey, sortPosts, type SortKey } from "./filter";
+import { parseHashQuery } from "./hashQuery";
+import { DEFAULT_VIEW, readStoredView, resolveView, storeView, type View } from "./view";
 import type { Category } from "./types";
 
 const PAGE_SIZE = 24;
@@ -17,26 +21,52 @@ const EAGER_IMAGES = 4;
 export default function ExplorerPage() {
   const { data, isPending, isError, refetch, isFetching } = useCatalog();
 
-  // La URL es la fuente de verdad: ?q=&cat=&sort= (enlaces compartibles y botón atrás)
+  // Filtros en la URL: ?q=&cat=&sort=&view= (enlaces compartibles y botón atrás)
   const [params, setParams] = useSearchParams();
-  const query = params.get("q") ?? "";
+
+  // El texto del buscador vive en estado local: React Router aplica los cambios de URL
+  // en una transición y, al escribir rápido, un input ligado a la URL perdería letras.
+  // Se vuelve a leer de la URL solo al navegar (atrás/adelante o un enlace), no con
+  // nuestras propias actualizaciones (REPLACE).
+  const location = useLocation();
+  const navigationType = useNavigationType();
+  const [text, setTextState] = useState(() => params.get("q") ?? "");
+  const [seenKey, setSeenKey] = useState(location.key);
+  if (location.key !== seenKey) {
+    setSeenKey(location.key);
+    if (navigationType !== "REPLACE") setTextState(params.get("q") ?? "");
+  }
   const sortParam = params.get("sort");
   const sort: SortKey = isSortKey(sortParam) ? sortParam : DEFAULT_SORT;
   const categorySlug = params.get("cat");
+  const [storedView] = useState(readStoredView);
+  const view = resolveView(params.get("view"), storedView);
 
-  const update = (key: string, value: string | null) =>
+  // Varias claves a la vez. `q` se escribe siempre desde el estado local, por si
+  // la URL anterior aún no refleja lo último que se escribió.
+  const update = (changes: Record<string, string | null>) =>
     setParams(
       (prev) => {
         const next = new URLSearchParams(prev);
-        if (value) next.set(key, value);
-        else next.delete(key);
+        for (const [key, value] of Object.entries({ q: text || null, ...changes })) {
+          if (value) next.set(key, value);
+          else next.delete(key);
+        }
         return next;
       },
       { replace: true },
     );
+  const setText = (next: string, changes: Record<string, string | null> = {}) => {
+    setTextState(next);
+    update({ q: next || null, ...changes });
+  };
+  const setView = (next: View) => {
+    storeView(next);
+    update({ view: next === DEFAULT_VIEW ? null : next });
+  };
 
-  // El filtrado es instantáneo; useDeferredValue mantiene el input fluido al teclear.
-  const deferredQuery = useDeferredValue(query);
+  // El "#token" a medio escribir no filtra; useDeferredValue mantiene el input fluido.
+  const query = useDeferredValue(parseHashQuery(text).query);
 
   const posts = useMemo(() => data?.posts ?? [], [data]);
   const categories = useMemo(() => data?.categories ?? [], [data]);
@@ -44,10 +74,7 @@ export default function ExplorerPage() {
   const index = useMemo(() => buildSearchIndex(posts), [posts]);
   const selected: Category | null = categories.find((c) => c.slug === categorySlug) ?? null;
 
-  const matching = useMemo(
-    () => filterPosts(posts, index, { query: deferredQuery, categoryId: null }),
-    [posts, index, deferredQuery],
-  );
+  const matching = useMemo(() => filterPosts(posts, index, { query, categoryId: null }), [posts, index, query]);
   const counts = useMemo(() => {
     const map = new Map<number, number>();
     for (const post of matching) for (const id of post.categoryIds) map.set(id, (map.get(id) ?? 0) + 1);
@@ -58,9 +85,9 @@ export default function ExplorerPage() {
     return sortPosts(inCategory, sort);
   }, [matching, selected, sort]);
 
-  // Render incremental: 24 tarjetas y se añaden más al acercarse al final.
+  // Render incremental: 24 y se añaden más al acercarse al final.
   // El contador va "etiquetado" con los filtros: al cambiarlos vuelve a 24 sin efectos.
-  const filtersKey = `${deferredQuery}|${selected?.id}|${sort}`;
+  const filtersKey = `${query}|${selected?.id}|${sort}|${view}`;
   const [shown, setShown] = useState({ key: filtersKey, count: PAGE_SIZE });
   const visibleCount = shown.key === filtersKey ? shown.count : PAGE_SIZE;
   const visible = results.slice(0, visibleCount);
@@ -85,76 +112,85 @@ export default function ExplorerPage() {
     return () => observer.disconnect();
   }, [filtersKey, hasMore, visibleCount]);
 
-  const hasFilters = Boolean(query || selected || sort !== DEFAULT_SORT);
+  const searchProps = {
+    value: text,
+    onChange: (next: string) => setText(next),
+    categories,
+    selected,
+    onSelectCategory: (category: Category | null, nextText?: string) =>
+      nextText === undefined ? update({ cat: category?.slug ?? null }) : setText(nextText, { cat: category?.slug ?? null }),
+  };
 
   return (
     <>
       <title>Utools · Curated developer tools</title>
       <Header />
 
-      <section className="flex flex-col items-center gap-6 px-4 pt-28 pb-8">
-        <h1 className="font-primary text-6xl md:text-7xl font-bold">Utools</h1>
-        <SearchBar value={query} onChange={(text) => update("q", text || null)} />
+      {/* Primera vista tipo buscador. Su altura no cambia al filtrar: así la página no salta. */}
+      <section className="flex min-h-[74svh] flex-col items-center justify-center gap-6 px-4 pt-24 pb-10">
+        <div className="flex flex-col items-center gap-3 text-center">
+          <h1 className="font-primary text-6xl md:text-8xl font-bold tracking-tight">Utools</h1>
+          <p className="text-white/60 md:text-lg">
+            {data ? `${posts.length} curated tools` : "Curated tools"} for developers and designers.
+          </p>
+        </div>
+        <div className="w-full max-w-2xl">
+          <SearchBar {...searchProps} />
+        </div>
         {categories.length > 0 && (
-          <CategoryFilter
+          <CategoryTabs
             categories={categories}
             counts={counts}
+            total={matching.length}
             selected={selected}
-            onSelect={(c) => update("cat", c?.slug ?? null)}
+            onSelect={(category) => update({ cat: category?.slug ?? null })}
           />
         )}
-        <div className="flex items-center gap-4 text-sm text-white/70">
-          {data && (
-            <p aria-live="polite">
-              {results.length} {results.length === 1 ? "tool" : "tools"}
-            </p>
-          )}
-          <label className="flex items-center gap-2">
-            Sort
-            <select
-              value={sort}
-              onChange={(e) => update("sort", e.target.value === DEFAULT_SORT ? null : e.target.value)}
-              className="bg-dark text-white border border-white/10 rounded-full px-3 py-1 cursor-pointer"
-            >
-              {Object.entries(SORTS).map(([key, label]) => (
-                <option key={key} value={key}>
-                  {label}
-                </option>
-              ))}
-            </select>
-          </label>
-          {hasFilters && (
-            <button type="button" onClick={() => setParams({}, { replace: true })} className="underline hover:text-white cursor-pointer">
-              Clear
-            </button>
-          )}
-        </div>
       </section>
 
-      <main className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 px-4 md:px-8 pb-16 max-w-[1800px] mx-auto">
+      <main className="mx-auto flex min-h-svh w-full max-w-[1400px] flex-col gap-4 px-4 md:px-8 pb-20">
+        <ResultsToolbar
+          count={data ? results.length : null}
+          sort={sort}
+          onSort={(next) => update({ sort: next === DEFAULT_SORT ? null : next })}
+          view={view}
+          onView={setView}
+        />
+
         {isPending ? (
-          Array.from({ length: 8 }, (_, i) => <Skeleton key={i} />)
+          <Results view={view}>{Array.from({ length: 8 }, (_, i) => <Skeleton key={i} variant={view === "list" ? "row" : "card"} />)}</Results>
         ) : isError && !data ? (
-          <div className="col-span-full flex flex-col items-center gap-4 py-16 text-white/70">
-            <p>Could not load the tools.</p>
-            <Button onClick={() => refetch()} disabled={isFetching}>
-              {isFetching ? "Retrying…" : "Retry"}
-            </Button>
-          </div>
+          <ErrorState retrying={isFetching} onRetry={() => void refetch()} />
         ) : results.length === 0 ? (
-          <div className="col-span-full flex flex-col items-center gap-4 py-16 text-white/70">
-            <p>No tools match {query ? <strong className="text-white">“{query}”</strong> : "these filters"}.</p>
-            <Button onClick={() => setParams({}, { replace: true })}>Clear filters</Button>
-          </div>
+          <EmptyState
+            query={query}
+            category={selected}
+            onClearQuery={() => setText("")}
+            onClearCategory={() => update({ cat: null })}
+          />
         ) : (
-          visible.map((post, i) => (
-            <PostCard key={post.id} post={post} categoriesById={categoriesById} eager={i < EAGER_IMAGES} />
-          ))
+          <Results view={view}>
+            {visible.map((post, i) =>
+              view === "list" ? (
+                <PostRow key={post.id} post={post} categoriesById={categoriesById} />
+              ) : (
+                <PostCard key={post.id} post={post} categoriesById={categoriesById} eager={i < EAGER_IMAGES} />
+              ),
+            )}
+          </Results>
         )}
+        {hasMore && <div ref={sentinelRef} aria-hidden="true" />}
       </main>
-      {hasMore && <div ref={sentinelRef} aria-hidden="true" />}
 
       <Footer />
     </>
+  );
+}
+
+function Results({ view, children }: { view: View; children: React.ReactNode }) {
+  return view === "list" ? (
+    <div className="mx-auto flex w-full max-w-4xl flex-col">{children}</div>
+  ) : (
+    <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">{children}</div>
   );
 }

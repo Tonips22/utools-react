@@ -14,6 +14,13 @@
     --pink: #FE4BA5;
     --purple: #901BCA;
     --light-blue: #00EEF3;
+    --success: #22C55E;
+    --danger: #EF4444;
+    --neutral: #A1A1AA;
+
+    /* Grano (tile SVG generado: fractalNoise → motas blancas con alfa) */
+    --noise: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 2.2 -1'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    --noise-opacity: 0.35;
 
     /* Fonts */
     --primary-font: 'Inder', sans-serif;
@@ -41,14 +48,35 @@
     font-family: var(--secondary-font);
     background-color: var(--bg);
     color: var(--white);
-    background: 
-            radial-gradient(ellipse 120% 80% at 70% 20%, rgba(255, 20, 147, 0.15), transparent 50%),
-            radial-gradient(ellipse 100% 60% at 30% 10%, rgba(0, 255, 255, 0.12), transparent 60%),
-            radial-gradient(ellipse 90% 70% at 50% 0%, rgba(138, 43, 226, 0.18), transparent 65%),
-            radial-gradient(ellipse 110% 50% at 80% 30%, rgba(255, 215, 0, 0.08), transparent 40%),
-            var(--bg);
-    background-attachment: fixed;
-        
+  }
+
+  /* — Fondo "tonygt.dev": gradientes arriba + grano animado —
+     Capas fijas propias (no background-attachment: fixed, que repinta en cada scroll). */
+  body::before,
+  body::after {
+    content: "";
+    position: fixed;
+    pointer-events: none;
+    z-index: -1;
+  }
+  body::before {
+    inset: 0;
+    background:
+      radial-gradient(ellipse 120% 80% at 70% 20%, rgba(255, 20, 147, 0.15), transparent 50%),
+      radial-gradient(ellipse 100% 60% at 30% 10%, rgba(0, 255, 255, 0.12), transparent 60%),
+      radial-gradient(ellipse 90% 70% at 50% 0%, rgba(138, 43, 226, 0.18), transparent 65%),
+      radial-gradient(ellipse 110% 50% at 80% 30%, rgba(255, 215, 0, 0.08), transparent 40%);
+  }
+  /* Grano: textura generada con SVG (sin petición) que se desplaza a saltos,
+     como en tonygt.dev. Capa ~1,4× la pantalla y solo anima transform. */
+  body::after {
+    inset: -10%;
+    background-image: var(--noise);
+    background-size: 180px;
+    opacity: var(--noise-opacity);
+    contain: strict;
+    will-change: transform;
+    animation: grain 0.3s steps(3) infinite;
   }
 
   /* — Reset selectivo *sin* cargarte paddings/márgenes de Tailwind — */
@@ -87,6 +115,22 @@
       transition-duration: 0 !important;
       scroll-behavior: auto !important;
     }
+    body::after {
+      animation: none;
+    }
+  }
+
+  @keyframes grain {
+    0%, 100% { transform: translate(0, 0); }
+    10% { transform: translate(-3%, -4%); }
+    20% { transform: translate(-7%, 3%); }
+    30% { transform: translate(4%, -7%); }
+    40% { transform: translate(-4%, 8%); }
+    50% { transform: translate(7%, 3%); }
+    60% { transform: translate(8%, 0); }
+    70% { transform: translate(0, 6%); }
+    80% { transform: translate(-8%, 0); }
+    90% { transform: translate(6%, 4%); }
   }
 
   /* — Animations — */
@@ -128,8 +172,23 @@
     --color-pink: var(--pink);
     --color-purple: var(--purple);
     --color-light-blue: var(--light-blue);
+    --color-success: var(--success);
+    --color-danger: var(--danger);
+    --color-neutral: var(--neutral);
 
     /*Fonts*/
     --font-primary: var(--primary-font);
     --font-secondary: var(--secondary-font);
+}
+
+/* Hover secundario (chips, menús, filas): sin escala ni halo, solo luz.
+   El hover con halo queda para los botones (ui/Button.tsx). */
+@utility hover-soft {
+  border-color: rgb(255 255 255 / 0.1);
+  background-color: rgb(255 255 255 / 0.03);
+  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+  &:hover {
+    border-color: rgb(255 255 255 / 0.25);
+    background-color: rgb(255 255 255 / 0.08);
+  }
 }

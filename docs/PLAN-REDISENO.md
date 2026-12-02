@@ -173,7 +173,23 @@ Migración `20261201200729_data_model_v2.sql`, aditiva y compatible con el front
 - Login en local: Google/GitHub/Twitch no existen en el Supabase local; los botones se desactivan y se usan los usuarios de prueba (o `pnpm dev:remote`).
 - Carga inicial de `/`: ≈ 115 KB gzip de JS (antes ≈ 165 KB). El resto es React (68 KB): se revisará en la Fase 7.
 
-### Fase 3 · Rediseño del explorador (L)
+### Fase 3 · Rediseño del explorador (L) ✅
+Hecha con OpenSpec (archivado en `openspec/changes/archive/2026-12-02-explorer-redesign/`; specs vivas en `openspec/specs/`) (propuesta, specs `catalog-explorer` y `visual-identity`, diseño y tareas). Variantes elegidas en un laboratorio temporal (`/lab`, ya borrado):
+- Fondo de tonygt.dev: gradientes + grano SVG animado (opacidad 0.35), en capas fijas que no repintan al hacer scroll.
+- Primera vista tipo buscador, de altura fija (sin saltos al filtrar). Sin logo ni header fijo: "Star on GitHub" y "Sign in" arriba a la derecha, que se van con el scroll. Categorías en pestañas tipo Google + "More" y escribiendo `#categoria`.
+- Tarjetas "holo" en cuadrícula y filas tipo Google en lista (`?view=`, recordada en el navegador).
+- Botones `primary/success/danger/neutral` (mismo hover con halo) y `hover-soft` para el resto.
+- Cursor:
+  - Reposo arriba a la derecha, con estela y respiración.
+  - Morph magnético en botones: contorno blanco, o verde/rojo/gris en las acciones.
+  - "Open ↗" en blanco en tarjetas y enlaces.
+  - Barra y anillo centrados en la punta en inputs y filtros.
+  - Ráfaga blanca al hacer clic.
+- El texto del buscador vive en estado local (los cambios de URL de React Router van en transición y perdían letras al escribir rápido).
+- Selector de orden propio y favicon nuevo (foto de tonygt.dev con aro degradado de Utools).
+- JS inicial ≈ 122 KB gzip (+7 KB). Revisar en la Fase 7.
+
+Plan original:
 - **Layout**: header compacto y fijo (logo · buscador · "+ Add" · avatar/Sign in). Debajo, chips de categoría con contador y scroll horizontal, y selector de orden. Grid responsive.
 - **Atajos de teclado**: `/` o `Ctrl+K` enfoca el buscador; `Esc` limpia.
 - **Tarjeta compacta**: miniatura 16:9 (400 px, `srcset` con la de 800), favicon + dominio, título, descripción a 2 líneas, chips. Toda la tarjeta es el enlace; al abrir se registra el clic.

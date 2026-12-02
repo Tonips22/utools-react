@@ -1,8 +1,11 @@
-import { memo } from "react";
-import Label from "@/ui/Label";
+import { memo, type PointerEvent } from "react";
+import { Star } from "lucide-react";
 import { displayHost, safeUrl } from "@/lib/url";
+import CategoryDots from "./CategoryDots";
+import SiteIcon from "./SiteIcon";
 import { registerClick } from "./clicks";
 import type { CatalogPost, Category } from "./types";
+import "./postcard.css";
 
 type PostCardProps = {
   post: CatalogPost;
@@ -11,47 +14,69 @@ type PostCardProps = {
   eager?: boolean;
 };
 
+// Inclinación 3D y brillo que siguen al ratón: se escriben como variables CSS
+// desde el evento, sin estado de React (cero renders al mover el ratón).
+function tilt(e: PointerEvent<HTMLAnchorElement>) {
+  if (e.pointerType !== "mouse") return;
+  const el = e.currentTarget;
+  const r = el.getBoundingClientRect();
+  const px = (e.clientX - r.left) / r.width;
+  const py = (e.clientY - r.top) / r.height;
+  el.style.setProperty("--rx", `${(0.5 - py) * 10}deg`);
+  el.style.setProperty("--ry", `${(px - 0.5) * 12}deg`);
+  el.style.setProperty("--mx", `${px * 100}%`);
+  el.style.setProperty("--my", `${py * 100}%`);
+}
+function untilt(e: PointerEvent<HTMLAnchorElement>) {
+  e.currentTarget.style.setProperty("--rx", "0deg");
+  e.currentTarget.style.setProperty("--ry", "0deg");
+}
+
+// Tarjeta de la cuadrícula ("holo"). Toda la tarjeta es el enlace.
 function PostCard({ post, categoriesById, eager = false }: PostCardProps) {
   const href = safeUrl(post.url) ?? undefined;
   const count = () => registerClick(post.id);
+  const image = post.thumbnail ?? post.image;
 
   return (
     <a
       href={href}
       target="_blank"
       rel="noopener noreferrer"
+      data-cursor="card"
       onClick={count}
       onAuxClick={(e) => e.button === 1 && count()}
-      className="group flex flex-col rounded-2xl bg-dark border border-white/10 hover:border-white/30 overflow-hidden h-[425px] shadow-lg hover:shadow-2xl hover:scale-102 active:scale-98 transition duration-200 ease-in-out focus-visible:outline-2 focus-visible:outline-white"
+      onPointerMove={tilt}
+      onPointerLeave={untilt}
+      className="holo-card group relative flex flex-col rounded-2xl bg-dark border border-white/10 overflow-hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
     >
-      <div className="h-1/3 overflow-hidden bg-white/5">
-        {(post.thumbnail || post.image) && (
+      <div className="aspect-video overflow-hidden bg-white/5">
+        {image && (
           <img
-            className="w-full h-full object-cover transition-transform duration-200 group-hover:scale-105"
-            src={post.thumbnail ?? post.image ?? undefined}
+            className="size-full object-cover"
+            src={image}
             alt=""
             width={800}
-            height={420}
+            height={450}
             loading={eager ? "eager" : "lazy"}
             fetchPriority={eager ? "high" : "auto"}
             decoding="async"
           />
         )}
       </div>
-
-      <div className="flex flex-col justify-between gap-4 p-4 h-2/3">
-        <div className="flex flex-col gap-2 min-h-0">
-          <h3 className="font-primary text-3xl leading-tight">{post.title}</h3>
-          <p className="text-xs text-white/50">{displayHost(post.url)}</p>
-          <p className="text-sm text-white/80 line-clamp-4">{post.description}</p>
+      <div className="flex flex-1 flex-col gap-2 p-4">
+        <div className="flex items-center gap-2 text-xs text-white/50">
+          <SiteIcon url={post.url} favicon={post.favicon} size={16} />
+          <span className="truncate">{displayHost(post.url)}</span>
+          {post.featured && <Star size={12} className="ml-auto shrink-0 fill-yellow-400 text-yellow-400" aria-label="Featured" />}
         </div>
-        <div className="flex flex-wrap gap-2">
-          {post.categoryIds.map((id) => {
-            const c = categoriesById.get(id);
-            return c && <Label key={id} text={c.name} color={c.color} />;
-          })}
+        <h3 className="font-primary text-xl leading-tight">{post.title}</h3>
+        <p className="text-sm text-white/60 line-clamp-2">{post.description}</p>
+        <div className="mt-auto pt-1">
+          <CategoryDots categoryIds={post.categoryIds} categoriesById={categoriesById} />
         </div>
       </div>
+      <span aria-hidden="true" className="holo-shine" />
     </a>
   );
 }

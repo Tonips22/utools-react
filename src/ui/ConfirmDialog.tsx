@@ -42,7 +42,7 @@ export default function ConfirmDialog({
       <h2 className="text-2xl font-bold mb-3">{title}</h2>
       <p className="text-white/70 mb-6">{message}</p>
       <div className="flex gap-2 justify-end">
-        <Button onClick={onClose} type="cancel" className="min-w-[100px]">
+        <Button onClick={onClose} variant="neutral" className="min-w-[100px]">
           {cancelText}
         </Button>
         <Button
@@ -50,7 +50,7 @@ export default function ConfirmDialog({
             onConfirm();
             onClose();
           }}
-          type={danger ? "danger" : "submit"}
+          variant={danger ? "danger" : "primary"}
           className="min-w-[100px]"
           autoFocus
         >

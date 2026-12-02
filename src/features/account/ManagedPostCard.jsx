@@ -104,7 +104,7 @@ export default function Post({id, title, link, children, image, categories = ["n
                     <Button
                         onClick={() => setActiveForm(true)}
                         className="w-full text-sm rounded-lg"
-                        type="submit"
+                        variant="primary"
                     >
                         <Pencil size={16} />
                         Edit post
@@ -113,7 +113,7 @@ export default function Post({id, title, link, children, image, categories = ["n
                     <Button
                         onClick={() => setShowDeleteModal(true)}
                         className="w-full text-sm rounded-lg"
-                        type="danger"
+                        variant="danger"
                     >
                         <Trash2 size={16} />
                         Delete post

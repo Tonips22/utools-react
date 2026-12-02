@@ -113,7 +113,7 @@ export default function Profile() {
                     <h3 className="text-xl font-bold text-white mb-4">Account Actions</h3>
                     <Button 
                         onClick={() => setShowLogoutModal(true)}
-                        type="danger"
+                        variant="danger"
                     >
                         <LogOut size={16} />
                         <span>Sign Out</span>

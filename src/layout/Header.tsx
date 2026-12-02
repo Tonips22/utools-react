@@ -3,12 +3,14 @@ import { Link, useNavigate } from "react-router";
 import { LayoutDashboard, LogIn, LogOut, ShieldUser, Star, User as UserIcon } from "lucide-react";
 import { logout, useAuthStore, useIsAdmin } from "@/features/auth/authStore";
 import Avatar from "@/ui/Avatar";
-import Button, { Glow, buttonClasses } from "@/ui/Button";
+import { Glow, buttonClasses } from "@/ui/Button";
 import ConfirmDialog from "@/ui/ConfirmDialog";
 import Menu from "@/ui/Menu";
 
 const pill = `${buttonClasses} text-sm font-medium`;
+const menuItem = "flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-left cursor-pointer transition-colors";
 
+// Acciones arriba a la derecha de la primera vista. No es fijo ni sticky: se va con el scroll.
 export default function Header() {
   const status = useAuthStore((s) => s.status);
   const user = useAuthStore((s) => s.user);
@@ -17,13 +19,15 @@ export default function Header() {
   const [confirmLogout, setConfirmLogout] = useState(false);
 
   return (
-    <header className="absolute top-0 left-0 z-20 w-full flex justify-between items-center py-4 px-4 md:px-8">
-      <Link to="/" aria-label="Utools home" className="hover:scale-105 active:scale-95 transition-transform duration-200 ease-in-out">
-        <img src="/utools-logo.webp" alt="Utools" width="96" height="24" className="w-24 h-auto" />
-      </Link>
-
-      <nav className="flex items-center gap-3">
-        <a href="https://github.com/Tonips22/utools-react" target="_blank" rel="noreferrer" className={`hidden md:flex ${pill.replace(/^flex /, "")}`}>
+    <header className="absolute inset-x-0 top-0 z-20 flex justify-end px-4 py-4 md:px-8">
+      <nav className="flex shrink-0 items-center gap-3">
+        <a
+          href="https://github.com/Tonips22/utools-react"
+          target="_blank"
+          rel="noreferrer"
+          data-cursor="primary"
+          className={`hidden md:flex ${pill.replace(/^flex /, "")}`}
+        >
           <Star size={18} className="fill-[#eab308] text-[#eab308]" aria-hidden="true" />
           Star on GitHub
           <Glow />
@@ -37,35 +41,35 @@ export default function Header() {
               <button
                 type="button"
                 aria-label="Account menu"
-                className="w-10 h-10 rounded-full overflow-hidden ring-2 ring-offset-2 ring-offset-bg ring-white/20 cursor-pointer hover:scale-105 active:scale-95 transition-transform duration-200 ease-in-out"
+                className="size-10 rounded-full overflow-hidden ring-2 ring-offset-2 ring-offset-bg ring-white/20 cursor-pointer hover:scale-105 active:scale-95 transition-transform duration-200 ease-in-out"
               >
                 <Avatar user={user} size={40} className="w-full h-full" />
               </button>
             }
           >
             <div className="px-3 py-2">
-              <p className="text-xs text-white/70">Signed in as</p>
+              <p className="text-xs text-white/60">Signed in as</p>
               <p className="text-sm truncate">{user.user_metadata.name || user.email}</p>
             </div>
             <hr className="border-white/10" />
-            <Button onClick={() => navigate("/dashboard/my-posts")} className="w-full text-sm justify-start">
+            <button type="button" onClick={() => navigate("/dashboard/my-posts")} className={`${menuItem} text-white/80 hover:bg-white/8 hover:text-white`}>
               <LayoutDashboard size={16} /> My posts
-            </Button>
+            </button>
             {isAdmin && (
-              <Button onClick={() => navigate("/dashboard/admin")} className="w-full text-sm justify-start">
+              <button type="button" onClick={() => navigate("/dashboard/admin")} className={`${menuItem} text-white/80 hover:bg-white/8 hover:text-white`}>
                 <ShieldUser size={16} /> Admin
-              </Button>
+              </button>
             )}
-            <Button onClick={() => navigate("/dashboard/profile")} className="w-full text-sm justify-start">
+            <button type="button" onClick={() => navigate("/dashboard/profile")} className={`${menuItem} text-white/80 hover:bg-white/8 hover:text-white`}>
               <UserIcon size={16} /> Profile
-            </Button>
-            <Button onClick={() => setConfirmLogout(true)} type="danger" className="w-full text-sm justify-start">
+            </button>
+            <button type="button" onClick={() => setConfirmLogout(true)} className={`${menuItem} text-red-400 hover:bg-red-500/10 hover:text-red-300`}>
               <LogOut size={16} /> Sign out
-            </Button>
+            </button>
           </Menu>
         ) : (
           status === "ready" && (
-            <Link to="/login" className={pill}>
+            <Link to="/login" data-cursor="primary" className={pill}>
               <LogIn size={18} aria-hidden="true" />
               Sign in
               <Glow />

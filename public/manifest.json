@@ -4,19 +4,16 @@
   "description": "Discover and share the best developer tools, UI components, design resources, APIs, and libraries. A curated platform for web developers.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#010005",
-  "theme_color": "#010005",
+  "background_color": "#100F14",
+  "theme_color": "#100F14",
   "orientation": "portrait-primary",
   "categories": ["productivity", "developer", "tools"],
   "lang": "en",
   "dir": "ltr",
   "icons": [
-    {
-      "src": "/logo.webp",
-      "sizes": "512x512",
-      "type": "image/webp",
-      "purpose": "any maskable"
-    }
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ],
   "screenshots": [
     {
