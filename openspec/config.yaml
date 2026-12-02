@@ -1,0 +1,55 @@
+schema: spec-driven
+
+context: |
+  Language: es
+  All artifacts must be written in es.
+  Keep OpenSpec structural headings and SHALL/MUST keywords in English.
+
+  Proyecto: Utools (utools.tonygt.dev), directorio personal de enlaces/recursos
+  para desarrolladores y diseñadores. Prioridades: rapidez, simplicidad y UX.
+  Pertenece a la familia de tonygt.dev (portfolio): misma identidad visual
+  (fondo oscuro con gradientes y grano/ruido animado).
+
+  Stack: React 19 + React Router 8, Vite 8 (Rolldown), Tailwind CSS 4 (@theme),
+  TypeScript estricto, TanStack Query v5, zustand, lucide-react, sonner.
+  Backend: Supabase (Postgres + RLS, Auth con Google/GitHub/Twitch, Storage).
+  El catálogo público se descarga entero vía PostgREST (sin supabase-js) y se
+  filtra en memoria; supabase-js solo se carga con sesión.
+
+  Convenciones:
+  - Código en src/{app,features/*,ui,layout,lib,pages}; alias único "@/".
+  - UI en inglés; documentación y comentarios en español.
+  - `pnpm check` (lint + typecheck + vitest + build) debe pasar.
+  - BD: migraciones con Supabase CLI (`pnpm db:new`, `pnpm db:reset`,
+    `pnpm db:test` con pgTAP). Plan general en docs/PLAN-REDISENO.md.
+  - Tests mínimos y útiles: lógica pura (filtros, parseo) y reglas de BD.
+
+  Reglas:
+  - Nunca hacer commits, push ni PRs: los hace el propietario.
+  - Nunca escribir en la BD de producción sin permiso explícito.
+  - Seña de identidad a conservar: hover de botones (escala + halo con
+    degradado, `Glow` en src/ui/Button.tsx) y cursor que sigue al ratón.
+  - Rendimiento: animar solo transform/opacity, respetar
+    prefers-reduced-motion, sin renders de React en mousemove/scroll.
+
+# Per-artifact rules (optional)
+# Add custom rules for specific artifacts.
+# Example:
+#   rules:
+#     proposal:
+#       - Keep proposals under 500 words
+#       - Always state what is out of scope
+#     tasks:
+#       - Break tasks into chunks of max 2 hours
+
+# Per-operation guidance (optional)
+# Add advisory guidance for how apply and archive work should be conducted.
+# This is separate from artifact rules above.
+# Example:
+#   operations:
+#     apply:
+#       guidance:
+#         - Keep test summaries concise
+#     archive:
+#       guidance:
+#         - Summarize the archive outcome before finishing

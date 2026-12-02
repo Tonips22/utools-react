@@ -1,63 +1,228 @@
-/* Cursor que sigue al ratón (diseño original) */
-.cursor-wrapper {
+/* Cursor propio (ver Cursor.tsx). La cabeza (.cursor-head) se coloca en el puntero;
+   el círculo decide dónde se dibuja con `translate`:
+   - reposo, enlaces, tarjetas: arriba a la derecha de la punta, creciendo hacia allí
+   - texto: centrado en la punta
+   - morph: pegado al botón (la cabeza ya está en su esquina) */
+.cursor {
+  --grad: linear-gradient(135deg, var(--light-blue), var(--purple), var(--pink));
+  --solid: var(--pink);
+  --gap: 7px; /* separación respecto a la punta del puntero */
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.25s ease;
+}
+.cursor.cursor-visible {
+  opacity: 1;
+}
+
+.cursor[data-kind="danger"] { --solid: var(--danger); }
+.cursor[data-kind="success"] { --solid: var(--success); }
+.cursor[data-kind="neutral"] { --solid: var(--neutral); }
+
+.cursor-head,
+.cursor-trail {
+  position: absolute;
+  top: 0;
+  left: 0;
+  will-change: transform;
+}
+
+/* ── Estela (solo en reposo) ───────────────────────────────────────── */
+.cursor-trail {
+  --size: calc(9px - var(--i) * 1.5px);
+  width: var(--size);
+  height: var(--size);
+  margin: calc(var(--size) / -2) 0 0 calc(var(--size) / -2);
+  translate: calc(var(--gap) + 6px) calc(-1 * var(--gap) - 6px);
+  border-radius: 50%;
+  background: var(--grad);
+  opacity: calc(0.55 - var(--i) * 0.12);
+  transition: opacity 0.2s ease;
+}
+.cursor:not([data-kind=""]) .cursor-trail,
+.cursor.is-idle .cursor-trail {
+  opacity: 0;
+}
+
+/* ── Círculo ───────────────────────────────────────────────────────── */
+.circle {
+  display: grid;
+  place-items: center;
+  width: 12px;
+  height: 12px;
+  translate: var(--gap) calc(-100% - var(--gap));
+  border-radius: 50%;
+  background: var(--grad);
+  color: var(--dark);
+  transition:
+    width 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94),
+    height 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94),
+    border-radius 0.3s ease,
+    translate 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94),
+    background-color 0.3s ease,
+    box-shadow 0.3s ease,
+    opacity 0.3s ease;
+  animation: cursor-rotate 5s linear infinite;
+  backface-visibility: hidden;
+}
+.circle-label,
+.circle-icon {
+  grid-area: 1 / 1;
+  opacity: 0;
+  scale: 0.6;
+  transition: opacity 0.2s ease, scale 0.2s ease;
+}
+.circle-label {
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* Reposo prolongado: el punto respira */
+.cursor.is-idle[data-kind=""] .circle {
+  animation: cursor-rotate 5s linear infinite, cursor-breathe 2.4s ease-in-out infinite;
+}
+
+/* Enlaces: algo más grande, blanco y con ↗ */
+.cursor[data-kind="link"] .circle {
+  width: 26px;
+  height: 26px;
+  background: var(--white);
+  animation: none;
+}
+.cursor[data-kind="link"] .circle-icon {
+  opacity: 1;
+  scale: 1;
+}
+
+/* Tarjetas: "Open ↗" */
+.cursor[data-kind="card"] .circle {
+  width: 72px;
+  height: 72px;
+  animation: none;
+  box-shadow: 0 8px 30px -8px rgb(254 75 165 / 0.6);
+}
+.cursor[data-kind="card"] .circle-label {
+  opacity: 1;
+  scale: 1;
+}
+
+/* Campos de texto: barra vertical centrada en la punta */
+.cursor[data-kind="text"] .circle {
+  width: 2px;
+  height: 26px;
+  border-radius: 2px;
+  translate: -50% -50%;
+  background: var(--white);
+  opacity: 0.8;
+  animation: none;
+}
+
+/* Otros interactivos (pestañas, chips, selects): anillo blanco */
+.cursor[data-kind="other"] .circle {
+  width: 22px;
+  height: 22px;
+  background: transparent;
+  box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / 0.85);
+  animation: none;
+}
+
+/* Botones: el círculo se convierte en el contorno del botón */
+.circle.is-morph {
+  translate: 0 0;
+  animation: none;
+  background: color-mix(in srgb, var(--solid) 14%, transparent);
+  box-shadow: 0 0 0 1.5px var(--solid), 0 0 24px -4px var(--solid);
+}
+.cursor[data-kind="primary"] .circle.is-morph {
+  background: color-mix(in srgb, var(--purple) 14%, transparent);
+  box-shadow: 0 0 0 1.5px var(--light-blue), 0 0 24px -4px var(--pink);
+}
+
+/* ── Ráfaga al hacer clic ──────────────────────────────────────────── */
+.cursor-burst {
   position: fixed;
   top: 0;
   left: 0;
   z-index: 9999;
   pointer-events: none;
-  opacity: 0;
-  transition: opacity 0.2s ease;
-  contain: layout style paint;
-  will-change: transform;
+  --burst: var(--pink);
 }
-
-.cursor-wrapper.cursor-visible {
-  opacity: 1;
-}
-
-.circle {
-  height: 12px;
-  width: 12px;
+.cursor-burst[data-kind="danger"] { --burst: var(--danger); }
+.cursor-burst[data-kind="success"] { --burst: var(--success); }
+.cursor-burst[data-kind="neutral"] { --burst: var(--neutral); }
+.cursor-burst[data-kind="link"],
+.cursor-burst[data-kind="text"],
+.cursor-burst[data-kind="other"] { --burst: var(--white); }
+.cursor-burst[data-kind="primary"] { --burst: var(--light-blue); }
+.cursor-burst span {
+  position: absolute;
+  width: 7px;
+  height: 7px;
+  margin: -3.5px;
   border-radius: 50%;
-  background: linear-gradient(135deg, var(--light-blue), var(--purple), var(--pink));
-  pointer-events: none;
-  transition: all 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94);
-  animation: cursor-rotate 5s linear infinite;
-  transform-origin: center;
-  will-change: transform, width, height;
-  backface-visibility: hidden;
+  background: var(--burst);
+  animation: cursor-burst 0.55s cubic-bezier(0.2, 0.7, 0.3, 1) forwards;
 }
-
-.circle.active-circle {
-  height: 60px;
-  width: 60px;
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  mix-blend-mode: exclusion;
-  opacity: 0.4;
+.cursor-burst::before {
+  content: "";
+  position: absolute;
+  width: 16px;
+  height: 16px;
+  margin: -8px;
+  border-radius: 50%;
+  border: 2px solid var(--burst);
+  animation: cursor-ring 0.5s ease-out forwards;
 }
 
 @keyframes cursor-rotate {
   to {
-    transform: rotate(360deg) translateZ(0);
+    transform: rotate(360deg);
   }
 }
-
-@supports not (backdrop-filter: blur(8px)) {
-  .circle.active-circle {
-    background: rgba(254, 75, 165, 0.6);
+@keyframes cursor-breathe {
+  0%, 100% {
+    scale: 1;
+    box-shadow: 0 0 0 0 rgb(254 75 165 / 0);
+  }
+  50% {
+    scale: 1.5;
+    box-shadow: 0 0 14px 2px rgb(144 27 202 / 0.55);
+  }
+}
+@keyframes cursor-burst {
+  from {
+    transform: rotate(var(--angle)) translateX(0) scale(1);
+    opacity: 1;
+  }
+  to {
+    transform: rotate(var(--angle)) translateX(42px) scale(0.3);
+    opacity: 0;
+  }
+}
+@keyframes cursor-ring {
+  to {
+    transform: scale(4);
+    opacity: 0;
   }
 }
 
 /* Solo con ratón y pantallas grandes */
 @media (hover: none), (pointer: coarse), (max-width: 768px) {
-  .cursor-wrapper {
+  .cursor {
     display: none;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .circle {
-    animation: none;
+  .circle,
+  .cursor.is-idle .circle {
+    animation: none !important;
+  }
+  .cursor-trail {
+    display: none;
   }
 }

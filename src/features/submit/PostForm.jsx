@@ -294,7 +294,7 @@ export default function PostForm({ isNewPost = true, setActiveForm, postId = nul
         <div className="flex gap-4">
           <Button
             onClick={handleCancelClick}
-            type="danger"
+            variant="neutral"
             className="min-w-[100px]"
             disabled={submitting}
           >

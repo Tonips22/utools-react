@@ -173,7 +173,17 @@ Migración `20261201200729_data_model_v2.sql`, aditiva y compatible con el front
 - Login en local: Google/GitHub/Twitch no existen en el Supabase local; los botones se desactivan y se usan los usuarios de prueba (o `pnpm dev:remote`).
 - Carga inicial de `/`: ≈ 115 KB gzip de JS (antes ≈ 165 KB). El resto es React (68 KB): se revisará en la Fase 7.
 
-### Fase 3 · Rediseño del explorador (L)
+### Fase 3 · Rediseño del explorador (L) ✅ (pendiente de revisión)
+Hecha con OpenSpec: `openspec/changes/explorer-redesign/` (propuesta, specs `catalog-explorer` y `visual-identity`, diseño y tareas). Variantes elegidas en un laboratorio temporal (`/lab`, ya borrado):
+- Fondo de tonygt.dev: gradientes + grano SVG animado (opacidad 0.35), en capas fijas que no repintan al hacer scroll.
+- Primera vista tipo buscador; al hacer scroll el buscador pasa al header. Categorías en pestañas tipo Google + "More" y escribiendo `#categoria`.
+- Tarjetas "holo" en cuadrícula y filas tipo Google en lista (`?view=`, recordada en el navegador).
+- Botones `primary/success/danger/neutral` (mismo hover con halo) y `hover-soft` para el resto.
+- Cursor: reposo arriba a la derecha con estela y respiración, morph magnético en botones, "Open ↗" en tarjetas, ↗ blanco en enlaces, barra en inputs y ráfaga al hacer clic.
+- El texto del buscador vive en estado local (los cambios de URL de React Router van en transición y perdían letras al escribir rápido).
+- JS inicial ≈ 122 KB gzip (+7 KB). Revisar en la Fase 7.
+
+Plan original:
 - **Layout**: header compacto y fijo (logo · buscador · "+ Add" · avatar/Sign in). Debajo, chips de categoría con contador y scroll horizontal, y selector de orden. Grid responsive.
 - **Atajos de teclado**: `/` o `Ctrl+K` enfoca el buscador; `Esc` limpia.
 - **Tarjeta compacta**: miniatura 16:9 (400 px, `srcset` con la de 800), favicon + dominio, título, descripción a 2 líneas, chips. Toda la tarjeta es el enlace; al abrir se registra el clic.
