@@ -25,10 +25,12 @@ La Fase 2 dejó el catálogo entero en memoria, que se descarga sin supabase-js 
 
 ## Decisions
 
-### Buscador que pasa al header
-- **Cómo:** un `IntersectionObserver` sobre el buscador del hero activa el modo compacto del header. El header monta su propio `SearchBar`, controlado con el mismo valor de la URL, así que hay una sola fuente de verdad. Aparece con fade y slide (`opacity`/`transform`).
-- **Alternativa descartada:** la View Transitions API para "mover" el input. Durante una transición el navegador congela la página en una captura, y si ocurre en mitad de un scroll se nota como un tirón. Además obliga a `flushSync` en cada cambio de visibilidad.
-- **Al filtrar,** el hero se compacta (menos altura) en vez de hacer scroll automático. Así el foco y el cursor de texto no saltan de un input a otro mientras se escribe.
+### Primera vista estable (sin header fijo)
+- Las acciones de cuenta van en un header `absolute` arriba a la derecha, que se va con el scroll. No hay logo ni buscador en el header.
+- La primera vista tiene una altura fija (`min-h-[74svh]`) que no cambia al filtrar.
+- La zona de resultados reserva al menos una pantalla de alto (`min-h-svh`). Así, con pocos resultados la página no encoge y el navegador no tiene que recolocar el scroll.
+- **Descartado tras revisarlo:** buscador que pasa a un header fijo y primera vista que se compacta al filtrar. El cambio de altura al pulsar una pestaña hacía saltar todo el contenido.
+- **El texto del buscador vive en estado local** y se copia a la URL. React Router aplica los cambios de URL en una transición, y un input ligado directamente a la URL perdía letras al escribir rápido. Se vuelve a leer de la URL solo al navegar (atrás/adelante o enlaces), nunca con nuestras propias actualizaciones (REPLACE).
 
 ### `#categoria` en el buscador
 - El texto se guarda tal cual en `?q=`. Un parser puro (`parseHashQuery`) separa el texto de búsqueda del `#token` final.
@@ -57,11 +59,11 @@ La Fase 2 dejó el catálogo entero en memoria, que se descarga sin supabase-js 
   - Tras 1,2 s sin movimiento, el punto "respira" (animación de `scale` con brillo).
 - **Clasificación con `data-cursor`:**
   - `primary|success|danger|neutral`: morph, el círculo toma el rect y el `border-radius` del botón y el botón se desplaza un 15 % hacia el puntero mediante la propiedad `translate`. No choca con `hover:scale`, que en Tailwind 4 usa la propiedad `scale`.
-  - `card`: "Open ↗".
-  - Los inputs de texto se detectan solos y muestran la barra.
-  - `a[href]` sin `data-cursor`: círculo blanco algo mayor, con un icono ↗.
-  - Otros interactivos (pestañas, chips): anillo blanco sutil.
-- **Ráfaga:** en cada clic con ratón, del color del elemento (degradado rosa si no es una acción).
+  - `card` y `a[href]`: "Open ↗" sobre blanco translúcido.
+  - Los inputs de texto se detectan solos y muestran una barra centrada en la punta.
+  - Otros interactivos (pestañas, filtros, selects): anillo blanco centrado en la punta.
+  - El contorno del morph es blanco translúcido en `primary`, y verde, rojo o gris en las acciones.
+- **Ráfaga:** en cada clic con ratón; blanca, salvo en los botones de acción, que usan su color.
 - **Alternativa descartada:** estirar el punto según la velocidad. Necesitaba un elemento extra con rotación y escala por frame, y la estela da la misma sensación de movimiento con menos complejidad.
 
 ### Botones
@@ -72,4 +74,3 @@ La Fase 2 dejó el catálogo entero en memoria, que se descarga sin supabase-js 
 
 - **[El cursor propio puede despistar sobre elementos densos]** → El morph solo se aplica a botones explícitos. Los enlaces y las pestañas usan formas pequeñas, y el puntero del sistema sigue visible.
 - **[El tilt 3D en cuadrículas largas]** → Solo hay estilos activos en la tarjeta bajo el ratón, porque las demás no tienen transform aplicado.
-- **[`backdrop-filter` en el header compacto]** → Solo está activo en modo compacto. En móvil el blur es menor.

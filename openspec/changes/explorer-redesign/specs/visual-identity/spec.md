@@ -34,20 +34,20 @@ En dispositivos con ratón, la app SHALL mostrar un cursor propio que acompaña 
 
 #### Scenario: Botones
 - **WHEN** el puntero entra en un botón
-- **THEN** el cursor se transforma en el contorno del botón, con el color de su variante, y el botón se desplaza ligeramente hacia el puntero
+- **THEN** el cursor se transforma en el contorno del botón y el botón se desplaza ligeramente hacia el puntero. El contorno es blanco translúcido en los botones normales y del color de la variante en los de acción (verde, rojo o gris)
 
-#### Scenario: Enlaces
-- **WHEN** el puntero pasa por un enlace
-- **THEN** el cursor crece un poco, se vuelve blanco y muestra una flecha ↗
-
-#### Scenario: Tarjetas
-- **WHEN** el puntero pasa por una tarjeta de recurso
-- **THEN** el cursor crece y muestra "Open ↗"
+#### Scenario: Enlaces y tarjetas
+- **WHEN** el puntero pasa por un enlace o una tarjeta de recurso
+- **THEN** el cursor crece y muestra "Open ↗" sobre un círculo blanco translúcido, sin degradado
 
 #### Scenario: Campos de texto
 - **WHEN** el puntero pasa por un campo de texto
-- **THEN** el cursor se convierte en una barra vertical
+- **THEN** el cursor se convierte en una barra vertical centrada en la punta
+
+#### Scenario: Otros elementos interactivos
+- **WHEN** el puntero pasa por una pestaña, un filtro o un selector
+- **THEN** el cursor es un anillo blanco, sin relleno, centrado en la punta
 
 #### Scenario: Clic
 - **WHEN** el usuario hace clic
-- **THEN** sale una ráfaga de partículas y una onda del color del elemento pulsado
+- **THEN** sale una ráfaga de partículas y una onda blancas (verdes, rojas o grises en los botones de acción)

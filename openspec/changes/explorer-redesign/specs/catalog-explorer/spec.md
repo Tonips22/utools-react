@@ -18,20 +18,16 @@ Los resultados SHALL ir debajo de esa primera vista.
 - **WHEN** un visitante abre `/` sin parámetros
 - **THEN** ve el buscador centrado como elemento principal y los resultados empiezan por debajo de esa primera vista
 
-#### Scenario: Con filtros activos
-- **WHEN** hay una búsqueda o una categoría activa
-- **THEN** la primera vista se compacta para que los resultados sean visibles sin hacer scroll
+#### Scenario: Cambio de filtro sin saltos
+- **WHEN** el visitante cambia de categoría, de búsqueda o de orden
+- **THEN** la primera vista conserva su altura y la posición de scroll no cambia, aunque haya pocos resultados
 
-### Requirement: Buscador integrado en el header
-Cuando el buscador principal sale de la pantalla, el header SHALL mostrar un buscador con el mismo texto, que sigue filtrando igual.
+### Requirement: Acciones de cuenta en la primera vista
+"Star on GitHub" y "Sign in" (o el avatar con el menú de cuenta) SHALL estar arriba a la derecha de la primera vista, sin logo, y SHALL desplazarse con la página (ni fijos ni sticky). No SHALL haber un buscador en el header.
 
-#### Scenario: Scroll hacia abajo
-- **WHEN** el visitante hace scroll y el buscador principal deja de verse
-- **THEN** aparece un buscador en el header con el mismo contenido y el atajo `/` lo enfoca
-
-#### Scenario: Vuelta arriba
-- **WHEN** el buscador principal vuelve a verse
-- **THEN** el buscador del header desaparece
+#### Scenario: Scroll
+- **WHEN** el visitante hace scroll hacia los resultados
+- **THEN** las acciones de cuenta desaparecen con la primera vista y no aparece ninguna barra fija
 
 ### Requirement: Búsqueda instantánea
 La búsqueda SHALL filtrar en memoria por título, dominio y descripción, sin distinguir mayúsculas ni tildes. `/` o `Ctrl/⌘+K` SHALL enfocar el buscador y `Esc` SHALL vaciarlo.

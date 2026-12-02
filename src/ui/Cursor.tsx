@@ -8,11 +8,10 @@ import "./cursor.css";
 // Estados según lo que haya bajo el puntero (atributo `data-cursor` o tipo de elemento):
 //   reposo                          → punto con degradado arriba a la derecha + estela; respira si se para
 //   primary|success|danger|neutral  → se convierte en el contorno del botón, que se deja atraer
-//   card                            → "Open ↗"
-//   enlace (a[href])                → círculo blanco con ↗
-//   campo de texto                  → barra vertical
-//   otros interactivos              → anillo blanco
-// Y en cada clic, una ráfaga de partículas del color del elemento.
+//   card y enlaces (a[href])        → "Open ↗" en blanco
+//   campo de texto                  → barra vertical centrada en la punta
+//   otros interactivos              → anillo blanco centrado en la punta
+// Y en cada clic, una ráfaga de partículas blanca (verde/roja/gris en botones de acción).
 
 const INTERACTIVE = "a[href], button:not(:disabled), label, select, summary, input, textarea, [role='button'], [role='tab'], [data-cursor]";
 const BUTTON_KINDS = new Set(["primary", "danger", "success", "neutral"]);
@@ -178,9 +177,6 @@ export default function Cursor() {
       <div className="cursor-head">
         <div className="circle">
           <span className="circle-label">Open ↗</span>
-          <svg className="circle-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M7 17 17 7M7 7h10v10" />
-          </svg>
         </div>
       </div>
     </div>

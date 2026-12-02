@@ -18,11 +18,11 @@
 - [x] 2.3 `CategoryTabs`: pestañas + "More" (Escape y clic fuera lo cierran) y scroll horizontal en móvil. Verificar en el navegador a 1440 px y a 375 px.
 - [x] 2.4 `PostCard` holo (cuadrícula) y `PostRow` (lista), ambos registrando el clic. Verificar que un clic llama una vez a `register_click`.
 - [x] 2.5 `ExplorerPage`:
-  - Hero que se compacta al filtrar.
+  - Primera vista de altura fija y resultados con altura mínima, para que no haya saltos al filtrar.
   - Barra con contador, `SortSelect` y `ViewToggle` (con `?view=` + localStorage).
   - `EmptyState` con acciones y estado de error con Retry.
   - Verificar la URL y atrás/adelante.
-- [x] 2.6 `Header` con modo compacto: buscador integrado al salir el hero de la pantalla. Botones con `data-cursor` y menú de cuenta con hover suave. Verificar haciendo scroll arriba y abajo.
+- [x] 2.6 `Header` sin logo ni buscador, no fijo: "Star on GitHub" y "Sign in" arriba a la derecha. Botones con `data-cursor` y menú de cuenta con hover suave. Verificar que `position` no es fixed ni sticky y que cambiar de pestaña no mueve el scroll.
 
 ## 3. Cierre
 

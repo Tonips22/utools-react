@@ -17,7 +17,6 @@ import type { Category } from "./types";
 
 const PAGE_SIZE = 24;
 const EAGER_IMAGES = 4;
-const HEADER_HEIGHT = 72;
 
 export default function ExplorerPage() {
   const { data, isPending, isError, refetch, isFetching } = useCatalog();
@@ -113,30 +112,6 @@ export default function ExplorerPage() {
     return () => observer.disconnect();
   }, [filtersKey, hasMore, visibleCount]);
 
-  // Cuando el buscador principal sale de la pantalla, el header muestra el suyo.
-  const heroSearchRef = useRef<HTMLDivElement>(null);
-  const [heroVisible, setHeroVisible] = useState(true);
-  useEffect(() => {
-    const el = heroSearchRef.current;
-    if (!el) return;
-    const observer = new IntersectionObserver(([entry]) => setHeroVisible(entry.isIntersecting), {
-      rootMargin: `-${HEADER_HEIGHT}px 0px 0px 0px`,
-    });
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, []);
-
-  // Mientras se escribe en el buscador del header, el header sigue compacto aunque
-  // los resultados cambien la altura de la página (si no, perdería el foco).
-  const [headerSearchFocused, setHeaderSearchFocused] = useState(false);
-  const compactHeader = !heroVisible || headerSearchFocused;
-
-  // La primera vista se compacta al filtrar, pero solo mientras está a la vista:
-  // filtrar desde el header no debe mover el contenido de arriba.
-  const filtering = Boolean(text || selected);
-  const [heroCompact, setHeroCompact] = useState(filtering);
-  if (heroVisible && !headerSearchFocused && heroCompact !== filtering) setHeroCompact(filtering);
-
   const searchProps = {
     value: text,
     onChange: (next: string) => setText(next),
@@ -149,31 +124,18 @@ export default function ExplorerPage() {
   return (
     <>
       <title>Utools · Curated developer tools</title>
-      <Header
-        compact={compactHeader}
-        search={
-          <div onFocus={() => setHeaderSearchFocused(true)} onBlur={() => setHeaderSearchFocused(false)}>
-            <SearchBar {...searchProps} size="sm" shortcuts={compactHeader} />
-          </div>
-        }
-      />
+      <Header />
 
-      {/* Primera vista tipo buscador; se compacta al filtrar para que se vean los resultados */}
-      <section
-        className={`flex flex-col items-center justify-center gap-6 px-4 transition-[padding] duration-300 ${
-          heroCompact ? "pt-28 pb-8" : "min-h-[74svh] pt-24 pb-10"
-        }`}
-      >
+      {/* Primera vista tipo buscador. Su altura no cambia al filtrar: así la página no salta. */}
+      <section className="flex min-h-[74svh] flex-col items-center justify-center gap-6 px-4 pt-24 pb-10">
         <div className="flex flex-col items-center gap-3 text-center">
           <h1 className="font-primary text-6xl md:text-8xl font-bold tracking-tight">Utools</h1>
-          {!heroCompact && (
-            <p className="text-white/60 md:text-lg animate-fadeIn">
-              {data ? `${posts.length} curated tools` : "Curated tools"} for developers and designers.
-            </p>
-          )}
+          <p className="text-white/60 md:text-lg">
+            {data ? `${posts.length} curated tools` : "Curated tools"} for developers and designers.
+          </p>
         </div>
-        <div ref={heroSearchRef} className="w-full max-w-2xl">
-          <SearchBar {...searchProps} shortcuts={!compactHeader} />
+        <div className="w-full max-w-2xl">
+          <SearchBar {...searchProps} />
         </div>
         {categories.length > 0 && (
           <CategoryTabs
@@ -186,7 +148,7 @@ export default function ExplorerPage() {
         )}
       </section>
 
-      <main className="mx-auto flex w-full max-w-[1400px] flex-col gap-4 px-4 md:px-8 pb-20">
+      <main className="mx-auto flex min-h-svh w-full max-w-[1400px] flex-col gap-4 px-4 md:px-8 pb-20">
         <ResultsToolbar
           count={data ? results.length : null}
           sort={sort}

@@ -6,7 +6,7 @@ El explorador (`/`) es la app entera, pero tras la Fase 2 su interfaz es provisi
 
 ## What Changes
 
-- **Primera vista limpia estilo buscador:** título, buscador centrado y ancho, contador y pestañas de categorías. Al hacer scroll, el buscador pasa a formar parte del header.
+- **Primera vista limpia estilo buscador:** título, buscador centrado y ancho, contador y pestañas de categorías. "Star on GitHub" y "Sign in" arriba a la derecha, sin logo y sin header fijo.
 - **Categorías:** pestañas tipo Google con las más pobladas más un menú "More", y filtro escribiendo `#categoria` en el buscador.
 - **Tarjetas nuevas:**
   - Cuadrícula "holo", con inclinación 3D y brillo que siguen al ratón.
@@ -21,8 +21,8 @@ El explorador (`/`) es la app entera, pero tras la Fase 2 su interfaz es provisi
 - **Cursor rediseñado:**
   - En reposo se sitúa arriba a la derecha del puntero y deja una estela al moverse.
   - Sobre un botón se convierte en su contorno, con atracción magnética.
-  - Muestra "Open ↗" sobre las tarjetas, un círculo blanco con flecha sobre los enlaces y una barra sobre los campos de texto.
-  - Lanza una ráfaga de partículas al hacer clic.
+  - Muestra "Open ↗" en blanco sobre tarjetas y enlaces, una barra sobre los campos de texto y un anillo blanco sobre el resto.
+  - Lanza una ráfaga de partículas blanca al hacer clic.
 - **BREAKING (interno):** el prop `type` de `Button` pasa a llamarse `variant` (`submit` → `primary`, `cancel` → `neutral`).
 
 ## Capabilities

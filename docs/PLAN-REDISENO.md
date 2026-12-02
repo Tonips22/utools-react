@@ -176,10 +176,15 @@ Migración `20261201200729_data_model_v2.sql`, aditiva y compatible con el front
 ### Fase 3 · Rediseño del explorador (L) ✅ (pendiente de revisión)
 Hecha con OpenSpec: `openspec/changes/explorer-redesign/` (propuesta, specs `catalog-explorer` y `visual-identity`, diseño y tareas). Variantes elegidas en un laboratorio temporal (`/lab`, ya borrado):
 - Fondo de tonygt.dev: gradientes + grano SVG animado (opacidad 0.35), en capas fijas que no repintan al hacer scroll.
-- Primera vista tipo buscador; al hacer scroll el buscador pasa al header. Categorías en pestañas tipo Google + "More" y escribiendo `#categoria`.
+- Primera vista tipo buscador, de altura fija (sin saltos al filtrar). Sin logo ni header fijo: "Star on GitHub" y "Sign in" arriba a la derecha, que se van con el scroll. Categorías en pestañas tipo Google + "More" y escribiendo `#categoria`.
 - Tarjetas "holo" en cuadrícula y filas tipo Google en lista (`?view=`, recordada en el navegador).
 - Botones `primary/success/danger/neutral` (mismo hover con halo) y `hover-soft` para el resto.
-- Cursor: reposo arriba a la derecha con estela y respiración, morph magnético en botones, "Open ↗" en tarjetas, ↗ blanco en enlaces, barra en inputs y ráfaga al hacer clic.
+- Cursor:
+  - Reposo arriba a la derecha, con estela y respiración.
+  - Morph magnético en botones: contorno blanco, o verde/rojo/gris en las acciones.
+  - "Open ↗" en blanco en tarjetas y enlaces.
+  - Barra y anillo centrados en la punta en inputs y filtros.
+  - Ráfaga blanca al hacer clic.
 - El texto del buscador vive en estado local (los cambios de URL de React Router van en transición y perdían letras al escribir rápido).
 - JS inicial ≈ 122 KB gzip (+7 KB). Revisar en la Fase 7.
 
