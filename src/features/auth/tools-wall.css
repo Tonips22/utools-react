@@ -1,0 +1,62 @@
+/* Fondo del login (ver ToolsWall.tsx). Solo se anima transform. */
+.tools-wall {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  opacity: 0.4;
+  /* Despejado en el centro, donde están el título y los botones */
+  mask-image: radial-gradient(ellipse 50% 62% at 50% 50%, transparent 55%, black 100%);
+}
+.tools-wall-tilt {
+  position: absolute;
+  inset: -20% -10%;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 1.5rem;
+  rotate: -8deg;
+}
+.tools-wall-row {
+  display: flex;
+  gap: 1.5rem;
+  width: max-content;
+  animation: tools-wall-scroll 90s linear infinite;
+}
+.tools-wall-row:nth-child(2) {
+  animation-duration: 110s;
+}
+.tools-wall-card {
+  width: 18rem;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  border-radius: 1rem;
+  border: 1px solid rgb(255 255 255 / 0.1);
+  filter: saturate(0.85);
+}
+
+@keyframes tools-wall-scroll {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+@media (max-width: 768px) {
+  /* En móvil el contenido ocupa casi todo el alto: filas arriba y abajo */
+  .tools-wall {
+    mask-image: linear-gradient(to bottom, black, transparent 22%, transparent 78%, black);
+  }
+  .tools-wall-tilt {
+    inset: -4% -20%;
+    justify-content: space-between;
+  }
+  .tools-wall-card {
+    width: 12rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tools-wall-row {
+    animation: none;
+  }
+}

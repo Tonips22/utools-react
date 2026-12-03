@@ -1,11 +1,12 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Link, Navigate, useLocation } from "react-router";
+import { ArrowLeft, Bookmark, Plus, Sparkles } from "lucide-react";
 import type { Provider } from "@supabase/supabase-js";
 import { useAuthStore, loginWithProvider, loginWithPassword, preloadAuth } from "./authStore";
 import { addToast } from "@/lib/toast";
 import { env } from "@/lib/env";
 import Button from "@/ui/Button";
-import AnimatedBg from "@/ui/AnimatedBg";
+import ToolsWall from "./ToolsWall";
 import { GitHubIcon, GoogleIcon, TwitchIcon } from "@/ui/BrandIcons";
 
 // Solo con `pnpm dev` contra el Supabase local (ver supabase/seed.sql)
@@ -15,6 +16,12 @@ const PROVIDERS: { id: Provider; label: string; icon: ReactNode }[] = [
   { id: "google", label: "Continue with Google", icon: <GoogleIcon /> },
   { id: "github", label: "Continue with GitHub", icon: <GitHubIcon /> },
   { id: "twitch", label: "Continue with Twitch", icon: <TwitchIcon /> },
+];
+
+const PERKS = [
+  { icon: Bookmark, text: "Save your favorites" },
+  { icon: Plus, text: "Submit new tools" },
+  { icon: Sparkles, text: "Track their review" },
 ];
 
 export default function LoginPage() {
@@ -38,49 +45,69 @@ export default function LoginPage() {
   };
 
   return (
-    <main className="grid grid-cols-1 md:grid-cols-2 min-h-screen text-white p-8">
+    <main className="relative min-h-svh overflow-hidden">
       <title>Sign in | Utools</title>
-      <section className="relative flex flex-col items-center justify-center p-8 rounded-lg overflow-hidden min-h-[40vh]">
-        <AnimatedBg />
-        <h2 className="z-20 text-2xl">Welcome to</h2>
-        <Link to="/" className="font-primary z-20 text-8xl hover:scale-105 active:scale-95 transition-transform duration-200">
-          Utools
+      <ToolsWall />
+
+      <div className="relative z-10 px-4 py-4 md:px-8">
+        <Link to="/" className="inline-flex h-10 items-center gap-2 font-primary text-2xl hover:opacity-80 transition-opacity">
+          <ArrowLeft size={18} aria-hidden="true" /> Utools
         </Link>
-      </section>
+      </div>
 
-      <section className="z-10 flex flex-col items-center justify-center gap-6 p-8">
-        <h1 className="font-primary text-7xl">Sign In</h1>
-        <p className="font-bold text-white/80">Choose a method to sign in.</p>
+      <section className="relative z-10 mx-auto flex min-h-[calc(100svh-4.5rem)] max-w-xl flex-col items-center justify-center gap-8 px-6 pb-16 text-center">
+        <div>
+          <p className="text-white/60">Welcome to</p>
+          <h1 className="font-primary text-7xl md:text-8xl font-bold tracking-tight">Utools</h1>
+          <p className="mt-3 text-white/70">Save the tools you love and share new ones.</p>
+        </div>
+
+        <ul className="flex flex-wrap justify-center gap-x-5 gap-y-2 text-sm text-white/60">
+          {PERKS.map(({ icon: Icon, text }) => (
+            <li key={text} className="inline-flex items-center gap-1.5">
+              <Icon size={15} className="text-white/80" aria-hidden="true" /> {text}
+            </li>
+          ))}
+        </ul>
+
+        <div className="flex flex-col items-center gap-3">
+          {PROVIDERS.map(({ id, label, icon }) => (
+            <Button
+              key={id}
+              onClick={() => run(id, () => loginWithProvider(id, from))}
+              disabled={pending !== null || isLocalDb}
+              className="justify-start min-w-64"
+            >
+              {icon}
+              <span>{pending === id ? "Redirecting…" : label}</span>
+            </Button>
+          ))}
+        </div>
 
         {isLocalDb && (
-          <p className="max-w-xs text-xs text-white/60 text-center">
-            Local database: Google, GitHub and Twitch aren't configured here. Use the dev users below, or run{" "}
-            <code className="text-white">pnpm dev:remote</code> to sign in against production.
-          </p>
-        )}
-
-        {PROVIDERS.map(({ id, label, icon }) => (
-          <Button
-            key={id}
-            onClick={() => run(id, () => loginWithProvider(id, from))}
-            disabled={pending !== null || isLocalDb}
-            className="justify-start min-w-60"
-          >
-            {icon}
-            <span>{pending === id ? "Redirecting…" : label}</span>
-          </Button>
-        ))}
-
-        {isLocalDb && (
-          <div className="flex gap-2 text-xs">
-            <Button onClick={() => run("admin", () => loginWithPassword("admin@utools.local", "password123"))}>
-              Dev: admin
-            </Button>
-            <Button onClick={() => run("user", () => loginWithPassword("user@utools.local", "password123"))}>
-              Dev: user
-            </Button>
+          <div className="flex flex-col items-center gap-3">
+            <p className="max-w-xs text-xs text-white/60">
+              Local database: Google, GitHub and Twitch aren't configured here. Use the dev users below, or run{" "}
+              <code className="text-white">pnpm dev:remote</code> to sign in against production.
+            </p>
+            <div className="flex gap-2 text-xs">
+              <Button onClick={() => run("admin", () => loginWithPassword("admin@utools.local", "password123"))}>Dev: admin</Button>
+              <Button onClick={() => run("user", () => loginWithPassword("user@utools.local", "password123"))}>Dev: user</Button>
+            </div>
           </div>
         )}
+
+        <p className="max-w-xs text-xs text-white/40">
+          By continuing you agree to our{" "}
+          <Link to="/service" className="underline underline-offset-2 hover:text-white">
+            Terms
+          </Link>{" "}
+          and{" "}
+          <Link to="/privacy" className="underline underline-offset-2 hover:text-white">
+            Privacy Policy
+          </Link>
+          .
+        </p>
       </section>
     </main>
   );
