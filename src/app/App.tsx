@@ -11,7 +11,9 @@ import Cursor from "@/ui/Cursor";
 const LoginPage = lazy(() => import("@/features/auth/LoginPage"));
 const AccountPage = lazy(() => import("@/features/account/AccountPage"));
 const SubmitPage = lazy(() => import("@/features/submit/SubmitPage"));
-const AdminPage = lazy(() => import("@/features/admin/AdminPage"));
+const AdminLayout = lazy(() => import("@/features/admin/AdminLayout"));
+const ModerationQueue = lazy(() => import("@/features/admin/ModerationQueue"));
+const AdminPosts = lazy(() => import("@/features/admin/AdminPosts"));
 const Privacy = lazy(() => import("@/pages/legal/Privacy"));
 const Terms = lazy(() => import("@/pages/legal/Terms"));
 const NotFound = lazy(() => import("@/pages/NotFound"));
@@ -42,7 +44,10 @@ export default function App() {
             <Route path="/submit" element={<RequireAuth><SubmitPage /></RequireAuth>} />
             <Route path="/submit/:id" element={<RequireAuth><SubmitPage /></RequireAuth>} />
             <Route path="/account" element={<RequireAuth><AccountPage /></RequireAuth>} />
-            <Route path="/admin" element={<RequireAuth admin><AdminPage /></RequireAuth>} />
+            <Route path="/admin" element={<RequireAuth admin><AdminLayout /></RequireAuth>}>
+              <Route index element={<ModerationQueue />} />
+              <Route path="posts" element={<AdminPosts />} />
+            </Route>
             {/* Rutas antiguas */}
             <Route path="/dashboard/admin" element={<Navigate to="/admin" replace />} />
             <Route path="/dashboard/*" element={<Navigate to="/account" replace />} />

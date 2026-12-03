@@ -6,6 +6,7 @@ import Avatar from "@/ui/Avatar";
 import { Glow, buttonClasses } from "@/ui/Button";
 import ConfirmDialog from "@/ui/ConfirmDialog";
 import Menu from "@/ui/Menu";
+import { usePendingCount } from "@/features/admin/pendingCount";
 
 const pill = `${buttonClasses} text-sm font-medium`;
 const menuItem = "flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-left cursor-pointer transition-colors";
@@ -17,6 +18,7 @@ export default function Header() {
   const isAdmin = useIsAdmin();
   const navigate = useNavigate();
   const [confirmLogout, setConfirmLogout] = useState(false);
+  const pending = usePendingCount().data ?? 0;
 
   return (
     <header className="absolute inset-x-0 top-0 z-20 flex justify-end px-4 py-4 md:px-8">
@@ -48,10 +50,15 @@ export default function Header() {
             customButton={
               <button
                 type="button"
-                aria-label="Account menu"
-                className="size-10 rounded-full overflow-hidden ring-2 ring-offset-2 ring-offset-bg ring-white/20 cursor-pointer hover:scale-105 active:scale-95 transition-transform duration-200 ease-in-out"
+                aria-label={pending > 0 ? `Account menu (${pending} posts waiting for review)` : "Account menu"}
+                className="relative size-10 rounded-full ring-2 ring-offset-2 ring-offset-bg ring-white/20 cursor-pointer hover:scale-105 active:scale-95 transition-transform duration-200 ease-in-out"
               >
-                <Avatar user={user} size={40} className="w-full h-full" />
+                <span className="block size-full overflow-hidden rounded-full">
+                  <Avatar user={user} size={40} className="w-full h-full" />
+                </span>
+                {pending > 0 && (
+                  <span aria-hidden="true" className="absolute -right-1 -top-1 size-3.5 rounded-full border-2 border-bg bg-gradient-to-r from-light-blue via-purple to-pink" />
+                )}
               </button>
             }
           >
@@ -72,6 +79,7 @@ export default function Header() {
             {isAdmin && (
               <button type="button" onClick={() => navigate("/admin")} className={`${menuItem} text-white/80 hover:bg-white/8 hover:text-white`}>
                 <ShieldUser size={16} /> Admin
+                {pending > 0 && <span className="ml-auto rounded-full bg-pink/20 px-1.5 text-xs text-pink">{pending}</span>}
               </button>
             )}
             <button type="button" onClick={() => setConfirmLogout(true)} className={`${menuItem} text-red-400 hover:bg-red-500/10 hover:text-red-300`}>

@@ -232,7 +232,23 @@ Hecha con OpenSpec (change `account-page`; specs `account` y `bookmarks`, y `cat
 - JS inicial ≈ 122 KB gzip (sin cambios).
 - **Pendiente del propietario:** `pnpm db:push` de la migración `account_deletion` tras fusionar.
 
-### Fase 6 · Panel de admin (M)
+### Fase 6 · Panel de admin (M) — 6a ✅, 6b pendiente
+Dividida en dos partes, cada una con su PR.
+
+**6a: moderación** (OpenSpec `admin-moderation`). Resultado:
+- `/admin` con pestañas, en carga diferida:
+  - **Queue**: pendientes del más antiguo al más reciente. Approve / Reject con motivo (rápidos o texto) / Edit, con atajos `J`/`K`/`A`/`R`/`E`.
+  - **Posts**: búsqueda, filtros y orden en la URL; estado, destacado, abrir, editar y borrar.
+  - Cambios optimistas que deshacen solo el post que falla, y una sola recarga al terminar la última acción.
+- Relleno de favicons y miniaturas en `/admin/posts` (navegador + `fetch-metadata`, concurrencia 3, parar, reintentar fallidos). Los archivos van a la carpeta del admin.
+- Contador de pendientes en el header (punto en el avatar y número en el menú), solo para el admin, en un módulo ligero (+1,4 KB al JS inicial).
+- El admin que edita un post ajeno vuelve al panel y el post conserva su estado.
+- `ui/SelectMenu` genérico (lo usan el orden del explorador y los filtros del panel).
+- Sin cambios de BD (las políticas y el trigger ya lo cubrían).
+
+**6b: catálogo y usuarios** (pendiente): categorías (CRUD, orden), usuarios y roles, autor en la cola, email al admin (la app llama a `notify-admin` → Resend) y limpieza de archivos huérfanos.
+
+Plan original:
 - **Cola de moderación**: pendientes con vista previa, aprobar / rechazar con motivo / editar antes de aprobar. Atajos `A` y `R`. Contador en el header.
 - **Posts**: tabla con búsqueda, filtros por estado y categoría, editar, borrar, marcar `featured` y ver clics.
 - **Categorías**: CRUD, color, icono, descripción y orden (arrastrar). No se puede borrar una categoría con posts sin reasignarlos.

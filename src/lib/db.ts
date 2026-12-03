@@ -178,6 +178,66 @@ export async function updatePostCategories(postId: string, categoryIds: number[]
   if (error) throw error;
 }
 
+// ── Admin (las políticas de RLS solo dejan hacerlo al admin) ─────────
+
+export type AdminPost = {
+  id: string;
+  title: string;
+  description: string;
+  url: string;
+  image: string | null;
+  thumbnail: string | null;
+  favicon: string | null;
+  status: PostStatus;
+  rejectionReason: string | null;
+  featured: boolean;
+  clicks: number;
+  createdAt: string;
+  publishedAt: string | null;
+  userId: string | null;
+  categoryIds: number[];
+};
+
+const ADMIN_POST_FIELDS =
+  "id, titulo, descripcion, enlace, imagen, thumbnail, favicon, estado, rejection_reason, featured, click_count, created_at, published_at, usuario_id, post_categories(category_id)";
+
+/** Todos los posts (cualquier estado). Son unos cientos: se filtran en el cliente. */
+export async function getAllPostsForAdmin(): Promise<AdminPost[]> {
+  const supabase = await getSupabase();
+  const { data, error } = await supabase.from("posts").select(ADMIN_POST_FIELDS).order("created_at", { ascending: false });
+  if (error) throw error;
+  return data.map((row) => ({
+    id: row.id,
+    title: row.titulo,
+    description: row.descripcion ?? "",
+    url: row.enlace,
+    image: row.imagen,
+    thumbnail: row.thumbnail,
+    favicon: row.favicon,
+    status: row.estado as PostStatus,
+    rejectionReason: row.rejection_reason,
+    featured: row.featured,
+    clicks: row.click_count,
+    createdAt: row.created_at,
+    publishedAt: row.published_at,
+    userId: row.usuario_id,
+    categoryIds: row.post_categories.map((pc) => pc.category_id),
+  }));
+}
+
+/** El trigger registra quién y cuándo revisa, pone published_at y limpia el motivo si no es "rejected". */
+export async function setPostStatus(postId: string, status: PostStatus, reason?: string) {
+  await updatePost(postId, { estado: status, rejection_reason: status === "rejected" ? (reason ?? null) : null });
+}
+
+export async function setFeatured(postId: string, featured: boolean) {
+  await updatePost(postId, { featured });
+}
+
+export async function updatePostImages(postId: string, images: { thumbnail?: string; favicon?: string }) {
+  await updatePost(postId, images);
+}
+
 // ── Metadatos de enlaces (Edge Function fetch-metadata) ──────────────
 
 export type LinkMetadata = {

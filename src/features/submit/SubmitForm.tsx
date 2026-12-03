@@ -35,6 +35,8 @@ type Props = {
   /** Posts pendientes del usuario (solo al crear, no admin) */
   pendingCount?: number;
   post?: EditablePost;
+  /** Moderación: el admin edita un post ajeno y al guardar vuelve al panel */
+  returnTo?: string;
 };
 
 const PENDING_LIMIT = 5;
@@ -76,7 +78,7 @@ function Field({ label, htmlFor, hint, error, children }: { label: string; htmlF
   );
 }
 
-export default function SubmitForm({ catalog, userId, isAdmin, pendingCount = 0, post }: Props) {
+export default function SubmitForm({ catalog, userId, isAdmin, pendingCount = 0, post, returnTo }: Props) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [state, dispatch] = useReducer(reducer, post, initialState);
@@ -195,7 +197,12 @@ export default function SubmitForm({ catalog, userId, isAdmin, pendingCount = 0,
     setSaving(true);
     try {
       const result = await savePost({ state, url: normalizedUrl, userId, isAdmin, original: post });
-      if (result.status === "published") {
+      if (returnTo) {
+        await queryClient.invalidateQueries({ queryKey: ["admin"] });
+        if (result.status === "published") await queryClient.invalidateQueries({ queryKey: ["catalog"] });
+        addToast({ title: "Changes saved", description: `“${state.title.trim()}” keeps its status (${result.status}).`, color: "success" });
+        navigate(returnTo);
+      } else if (result.status === "published") {
         await queryClient.invalidateQueries({ queryKey: ["catalog"] });
         addToast({ title: post ? "Changes saved" : "Published", description: `“${state.title.trim()}” is live on Utools.`, color: "success" });
         navigate(`/?q=${encodeURIComponent(state.title.trim())}`);

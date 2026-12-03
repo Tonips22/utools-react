@@ -81,6 +81,7 @@ export default function SubmitPage() {
         isAdmin={isAdmin}
         pendingCount={pendingQuery.data ?? 0}
         post={post ?? undefined}
+        returnTo={post && isAdmin && post.ownerId !== user.id ? (post.status === "pending" ? "/admin" : "/admin/posts") : undefined}
       />
     );
   }
