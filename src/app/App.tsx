@@ -4,7 +4,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "sonner";
 import { Analytics } from "@vercel/analytics/react";
 import ExplorerPage from "@/features/catalog/ExplorerPage";
-import { RequireAuth } from "@/features/auth/RequireAuth";
+import { RequireAuth, ReturnAfterLogin } from "@/features/auth/RequireAuth";
 import Cursor from "@/ui/Cursor";
 
 // La página principal va en el bundle inicial; el resto se carga al visitarla.
@@ -12,6 +12,7 @@ const LoginPage = lazy(() => import("@/features/auth/LoginPage"));
 const DashboardLayout = lazy(() => import("@/features/account/DashboardLayout"));
 const MyPostsPage = lazy(() => import("@/features/account/MyPostsPage"));
 const ProfilePage = lazy(() => import("@/features/account/ProfilePage"));
+const SubmitPage = lazy(() => import("@/features/submit/SubmitPage"));
 const AdminPage = lazy(() => import("@/features/admin/AdminPage"));
 const Privacy = lazy(() => import("@/pages/legal/Privacy"));
 const Terms = lazy(() => import("@/pages/legal/Terms"));
@@ -32,6 +33,7 @@ export default function App() {
     <QueryClientProvider client={queryClient}>
       <BrowserRouter>
         <Cursor />
+        <ReturnAfterLogin />
         <Toaster theme="dark" position="bottom-right" richColors closeButton />
         <Analytics />
         <Suspense fallback={null}>
@@ -39,6 +41,8 @@ export default function App() {
             <Route path="/" element={<ExplorerPage />} />
             <Route path="/search" element={<LegacySearchRedirect />} />
             <Route path="/login" element={<LoginPage />} />
+            <Route path="/submit" element={<RequireAuth><SubmitPage /></RequireAuth>} />
+            <Route path="/submit/:id" element={<RequireAuth><SubmitPage /></RequireAuth>} />
             <Route
               path="/dashboard"
               element={

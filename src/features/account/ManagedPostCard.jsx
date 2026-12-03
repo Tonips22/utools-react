@@ -3,20 +3,20 @@ import Label from "@/ui/Label";
 import { EllipsisVertical, Pencil, Trash2 } from "lucide-react";
 import { addToast } from "@/lib/toast";
 import { deletePostCascade } from "@/lib/db";
-import PostForm from "@/features/submit/PostForm.jsx";
+import { useNavigate } from "react-router";
 import Modal from "@/ui/ConfirmDialog";
 import Dropdown from "@/ui/Menu";
 import Button from "@/ui/Button";
 import { safeUrl } from "@/lib/url";
 
-export default function Post({id, title, link, children, image, categories = ["non-stablished"], name="", showStatus=false, status="pending", noLink=false, onPostDeleted, onPostUpdated}) {
+export default function Post({id, title, link, children, image, categories = ["non-stablished"], name="", showStatus=false, status="pending", noLink=false, onPostDeleted}) {
     const statusColors = {
         "pending": "#901BCACC",
         "published": "#53FA53cc",
         "rejected": "#F46058CC",
     };
     const [showDeleteModal, setShowDeleteModal] = useState(false);
-    const [activeForm, setActiveForm] = useState(false);
+    const navigate = useNavigate();
     const href = noLink ? undefined : safeUrl(link) ?? undefined;
 
     const handleDelete = async () => {
@@ -102,7 +102,7 @@ export default function Post({id, title, link, children, image, categories = ["n
                     }
                 >
                     <Button
-                        onClick={() => setActiveForm(true)}
+                        onClick={() => navigate(`/submit/${id}`)}
                         className="w-full text-sm rounded-lg"
                         variant="primary"
                     >
@@ -133,17 +133,6 @@ export default function Post({id, title, link, children, image, categories = ["n
             cancelText="Cancel"
             danger={true}
         />
-
-        {activeForm && (
-                <div className="fixed inset-0 bg-black bg-opacity-80 backdrop-blur-sm flex items-center justify-center z-[999]">
-                  <PostForm
-                    isNewPost={false}
-                    setActiveForm={setActiveForm}
-                    postId={id}
-                    onPostUpdated={onPostUpdated}
-                  />
-                </div>
-            )}
         </>
     );
 }

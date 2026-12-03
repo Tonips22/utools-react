@@ -138,6 +138,22 @@ pnpm db:push         # Apply pending migrations to production (after the PR is m
 
 Never edit production from the SQL Editor: every change is a migration in a PR.
 
+### Edge Functions
+
+`fetch-metadata` (title, description, OG image and favicon of a link, used by `/submit`) lives in `supabase/functions/`. Its pure helpers (`_shared/`) are tested with Vitest.
+
+```bash
+pnpm exec supabase functions serve   # Serve the functions against the local stack
+```
+
+To try it by hand, sign in with a local user and call it with that user's access token (the anon key is rejected):
+
+```bash
+curl -X POST http://127.0.0.1:55321/functions/v1/fetch-metadata   -H "Authorization: Bearer <access_token>" -H "content-type: application/json"   -d '{"url":"https://squoosh.app"}'
+```
+
+Deploy (production, owner only): `pnpm exec supabase functions deploy fetch-metadata`.
+
 ### Checks
 
 `pnpm check` runs lint + unit tests + build. CI (`.github/workflows/ci.yml`) also rebuilds the database from the migrations and runs the database tests on every PR.

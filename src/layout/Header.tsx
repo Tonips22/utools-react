@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router";
-import { LayoutDashboard, LogIn, LogOut, ShieldUser, Star, User as UserIcon } from "lucide-react";
+import { LayoutDashboard, LogIn, LogOut, Plus, ShieldUser, Star, User as UserIcon } from "lucide-react";
 import { logout, useAuthStore, useIsAdmin } from "@/features/auth/authStore";
 import Avatar from "@/ui/Avatar";
 import { Glow, buttonClasses } from "@/ui/Button";
@@ -33,6 +33,14 @@ export default function Header() {
           <Glow />
         </a>
 
+        {user && (
+          <Link to="/submit" data-cursor="primary" aria-label="Add tool" className={pill}>
+            <Plus size={18} aria-hidden="true" />
+            <span className="hidden sm:inline">Add tool</span>
+            <Glow />
+          </Link>
+        )}
+
         {user ? (
           <Menu
             position="right"
@@ -52,6 +60,9 @@ export default function Header() {
               <p className="text-sm truncate">{user.user_metadata.name || user.email}</p>
             </div>
             <hr className="border-white/10" />
+            <button type="button" onClick={() => navigate("/submit")} className={`${menuItem} text-white/80 hover:bg-white/8 hover:text-white`}>
+              <Plus size={16} /> Add tool
+            </button>
             <button type="button" onClick={() => navigate("/dashboard/my-posts")} className={`${menuItem} text-white/80 hover:bg-white/8 hover:text-white`}>
               <LayoutDashboard size={16} /> My posts
             </button>

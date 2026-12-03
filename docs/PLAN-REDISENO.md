@@ -165,7 +165,7 @@ Migración `20261201200729_data_model_v2.sql`, aditiva y compatible con el front
 
 ### Fase 2 · Arquitectura frontend (M) ✅
 - Estructura: `src/app` (router + providers), `src/features/{catalog,auth,account,submit,admin}`, `src/ui`, `src/layout`, `src/lib`, `src/pages`. Alias único `@/`.
-- TypeScript (`tsconfig` estricto + `pnpm typecheck` en CI) en todo lo nuevo. **Pendiente de pasar a TS cuando se rediseñen:** `features/account/*.jsx` (Fase 5) y `features/submit/PostForm.jsx` (Fase 4).
+- TypeScript (`tsconfig` estricto + `pnpm typecheck` en CI) en todo lo nuevo. **Pendiente de pasar a TS cuando se rediseñen:** `features/account/*.jsx` (Fase 5) y ~~`features/submit/PostForm.jsx` (Fase 4)~~ (hecho).
 - Catálogo (`features/catalog`): se descarga entero con `fetch` (sin supabase-js), se cachea en `localStorage` y se refresca en segundo plano (TanStack Query, `staleTime` 5 min). Búsqueda sin tildes en título + dominio + descripción, filtro de **una** categoría, orden *Most relevant / Newest / A→Z / Z→A*, scroll infinito por render (24 en 24) y registro de clics (1 por post y día). Modelo en inglés: la traducción de columnas vive solo en `features/catalog/api.ts`.
 - Rutas: el explorador es `/`; `/search?…` redirige a `/?…`. Fuera la landing y el modo *Parking* (la variable `VITE_PARKING` de Vercel ya no se usa).
 - Auth (`features/auth`): supabase-js solo se descarga si hay sesión guardada, al volver de OAuth o al entrar en `/login`. `<RequireAuth admin>` espera al perfil (arreglado el bug del admin).
@@ -199,7 +199,16 @@ Plan original:
 - **Sistema visual**: tokens en `@theme` (paleta reducida, 1 fuente variable autoalojada con `preload`), fondo estático, transiciones solo en `transform`/`opacity` y respeto a `prefers-reduced-motion`.
 - Accesibilidad: foco visible, contraste AA, chips como `radio`/`checkbox` reales.
 
-### Fase 4 · Flujo de aportación (M)
+### Fase 4 · Flujo de aportación (M) ✅
+Hecha con OpenSpec (change `submit-flow`; specs `post-submission` y `link-metadata`). Resultado:
+- Páginas `/submit` y `/submit/:id` (carga diferida, ~8 KB gzip); el modal y `PostForm.jsx` desaparecen. Entradas: "+ Add tool" en el header y el menú, y "Edit post" en My posts. Tras un login OAuth se vuelve a la página protegida de la que se venía.
+- Edge Function `fetch-metadata` (`supabase/functions/`): metadatos (`{ url }`) y proxy de imágenes (`{ image }`). Valida el token contra Auth (`verify_jwt = false`, para que funcione con claves legacy y publishable). SSRF: http(s) en puertos por defecto, DNS (`Deno.resolveDns`) comprobado en cada salto, máx. 3 redirecciones, 5 s, 1 MB de HTML y 5 MB de imagen. Parser y utilidades puras con tests en Vitest.
+- Imágenes optimizadas en el navegador y alojadas en nuestro Storage: 800 px + miniatura 400 px + favicon 64 px (WebP). Los SVG/ICO se decodifican con `<img>`.
+- Duplicados con `urlKey()` (réplica de `public.url_key()`, mismos casos en Vitest y pgTAP) contra el catálogo en memoria, y aviso si la BD lo rechaza (23505).
+- Guardado sin huérfanos: sube → guarda → borra lo subido si falla / borra lo sustituido si sale bien.
+- `lib/db.ts` ya no entra en el bundle inicial (`getProfileById` vive en `authStore`): el JS inicial sigue en ≈ 122 KB gzip.
+
+Plan original:
 - **Pegas la URL → se autocompleta todo.** Edge Function `fetch-metadata` (Deno) que, para usuarios autenticados, descarga el HTML y devuelve `og:title`, `og:description`, `og:image` y favicon. Protecciones: solo http(s), bloqueo de IPs privadas (SSRF), timeout de 5 s y límite de tamaño.
 - La imagen OG pasa por el optimizador que ya tenemos (`lib/images.js`) y genera **800 px + miniatura de 400 px**. Sigue pudiendo subir o arrastrar una imagen propia.
 - Aviso de duplicado al pegar una URL que ya existe.

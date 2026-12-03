@@ -1,7 +1,7 @@
 -- Reglas del modelo de datos v2 (Fase 1). Se ejecuta con `pnpm db:test`.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(21);
+select plan(22);
 
 -- ── Datos ────────────────────────────────────────────────────────────
 insert into auth.users (id, email) values
@@ -54,6 +54,16 @@ select is((select updated_at from public.posts where id = 'bbbbbbbb-0000-0000-00
   'un clic no cambia updated_at');
 
 -- ── Duplicados ───────────────────────────────────────────────────────
+-- Mismos casos que src/lib/urlKey.test.ts (réplica en TS para avisar antes de enviar)
+select is(
+  array(select public.url_key(u) from unnest(array[
+    'http://www.Published.test', 'https://squoosh.app/', 'HTTPS://WWW.Squoosh.app//',
+    '  https://example.com/docs#intro', 'https://example.com/a?b=C', 'https://wwwexample.com',
+    'https://sub.www.example.com/', 'example.com/Path/'
+  ]) with ordinality as t(u, i) order by i),
+  array['published.test', 'squoosh.app', 'squoosh.app', 'example.com/docs', 'example.com/a?b=c',
+        'wwwexample.com', 'sub.www.example.com', 'example.com/path'],
+  'url_key normaliza igual que urlKey() en TS');
 select throws_ok(
   $$ insert into public.posts (titulo, enlace, usuario_id) values ('Dup', 'http://www.Published.test', '33333333-3333-3333-3333-333333333333') $$,
   '23505', null, 'no se puede repetir una URL (ignora protocolo, www, mayúsculas y barra final)');

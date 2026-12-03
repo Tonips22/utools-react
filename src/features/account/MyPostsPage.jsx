@@ -4,14 +4,14 @@ import Post from "./ManagedPostCard.jsx";
 import Button from "@/ui/Button";
 import Skeleton from "@/ui/Skeleton";
 import { getUserPosts } from "@/lib/db";
-import PostForm from "@/features/submit/PostForm.jsx";
+import { useNavigate } from "react-router";
 import { WandSparkles } from "lucide-react";
 
 export default function MyPosts() {
     const user = useAuthStore((state) => state.user);
     const [posts, setPosts] = useState([]);
     const [loading, setLoading] = useState(true);
-    const [activeForm, setActiveForm] = useState(false);
+    const navigate = useNavigate();
     const SKELETON_COUNT = 8;
 
     // Carga (o recarga) los posts del usuario. No marca loading=true:
@@ -28,12 +28,6 @@ export default function MyPosts() {
         loadPosts();
     }, [loadPosts]);
 
-    useEffect(() => {
-        document.body.style.overflow = activeForm ? "hidden" : "auto";
-        return () => {
-            document.body.style.overflow = "auto";
-        };
-    }, [activeForm]);
 
 
     return (
@@ -42,7 +36,7 @@ export default function MyPosts() {
             <div className="mb-8 flex justify-between items-center">
                 <h1 className="font-primary text-5xl">My Posts</h1>
                 <Button
-                    onClick={() => setActiveForm(true)}
+                    onClick={() => navigate("/submit")}
                     className="font-semibold text-white"
                 >
                     <WandSparkles size={18} />
@@ -67,7 +61,6 @@ export default function MyPosts() {
                       showStatus={true}
                       status={post.estado}
                       onPostDeleted={loadPosts}
-                      onPostUpdated={loadPosts}
                     >
                     {post.descripcion}
                     </Post>
@@ -75,31 +68,12 @@ export default function MyPosts() {
                 ) : (
                 <div className="col-span-full flex flex-col items-center justify-center gap-4 py-12">
                     <p className="text-2xl font-primary text-white/60">You don't have any posts yet</p>
-                    <Button onClick={() => setActiveForm(true)} className="text-white">
+                    <Button onClick={() => navigate("/submit")} className="text-white">
                         Create your first post
                     </Button>
                 </div>
                 )}
             </main>
-
-            {activeForm && (
-                <div className="fixed inset-0 z-[990] flex items-center justify-center"
-                style={{
-                  background: `
-                    radial-gradient(ellipse 120% 80% at 70% 20%, rgba(255, 20, 147, 0.15), transparent 50%),
-                    radial-gradient(ellipse 100% 60% at 30% 10%, rgba(0, 255, 255, 0.12), transparent 60%),
-                    radial-gradient(ellipse 90% 70% at 50% 0%, rgba(138, 43, 226, 0.18), transparent 65%),
-                    radial-gradient(ellipse 110% 50% at 80% 30%, rgba(255, 215, 0, 0.08), transparent 40%),
-                    #000000
-                  `,
-                }}>
-                  <PostForm
-                    isNewPost={true}
-                    setActiveForm={setActiveForm}
-                    onPostCreated={loadPosts}
-                  />
-                </div>
-            )}
         </div>
     );
 }

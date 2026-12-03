@@ -24,10 +24,8 @@ export default function LoginPage() {
 
   useEffect(preloadAuth, []);
 
-  if (user) {
-    const from = (location.state as { from?: string } | null)?.from;
-    return <Navigate to={from ?? "/dashboard"} replace />;
-  }
+  const from = (location.state as { from?: string } | null)?.from;
+  if (user) return <Navigate to={from ?? "/dashboard"} replace />;
 
   const run = async (key: string, action: () => Promise<void>) => {
     setPending(key);
@@ -64,7 +62,7 @@ export default function LoginPage() {
         {PROVIDERS.map(({ id, label, icon }) => (
           <Button
             key={id}
-            onClick={() => run(id, () => loginWithProvider(id))}
+            onClick={() => run(id, () => loginWithProvider(id, from))}
             disabled={pending !== null || isLocalDb}
             className="justify-start min-w-60"
           >

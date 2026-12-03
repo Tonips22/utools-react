@@ -12,6 +12,8 @@ type PostCardProps = {
   categoriesById: Map<number, Category>;
   /** Las primeras tarjetas cargan su imagen sin esperar (mejor LCP) */
   eager?: boolean;
+  /** Vista previa del formulario: no registra clics */
+  preview?: boolean;
 };
 
 // Inclinación 3D y brillo que siguen al ratón: se escriben como variables CSS
@@ -33,9 +35,11 @@ function untilt(e: PointerEvent<HTMLAnchorElement>) {
 }
 
 // Tarjeta de la cuadrícula ("holo"). Toda la tarjeta es el enlace.
-function PostCard({ post, categoriesById, eager = false }: PostCardProps) {
+function PostCard({ post, categoriesById, eager = false, preview = false }: PostCardProps) {
   const href = safeUrl(post.url) ?? undefined;
-  const count = () => registerClick(post.id);
+  const count = () => {
+    if (!preview) registerClick(post.id);
+  };
   const image = post.thumbnail ?? post.image;
 
   return (
