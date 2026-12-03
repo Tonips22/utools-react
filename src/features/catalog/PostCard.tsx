@@ -4,6 +4,7 @@ import { displayHost, safeUrl } from "@/lib/url";
 import CategoryDots from "./CategoryDots";
 import SiteIcon from "./SiteIcon";
 import { registerClick } from "./clicks";
+import BookmarkButton from "@/features/bookmarks/BookmarkButton";
 import type { CatalogPost, Category } from "./types";
 import "./postcard.css";
 
@@ -14,11 +15,14 @@ type PostCardProps = {
   eager?: boolean;
   /** Vista previa del formulario: no registra clics */
   preview?: boolean;
+  /** Favoritos: sin onToggleSave no se muestra el botón */
+  saved?: boolean;
+  onToggleSave?: (postId: string) => void;
 };
 
 // Inclinación 3D y brillo que siguen al ratón: se escriben como variables CSS
 // desde el evento, sin estado de React (cero renders al mover el ratón).
-function tilt(e: PointerEvent<HTMLAnchorElement>) {
+function tilt(e: PointerEvent<HTMLElement>) {
   if (e.pointerType !== "mouse") return;
   const el = e.currentTarget;
   const r = el.getBoundingClientRect();
@@ -29,13 +33,14 @@ function tilt(e: PointerEvent<HTMLAnchorElement>) {
   el.style.setProperty("--mx", `${px * 100}%`);
   el.style.setProperty("--my", `${py * 100}%`);
 }
-function untilt(e: PointerEvent<HTMLAnchorElement>) {
+function untilt(e: PointerEvent<HTMLElement>) {
   e.currentTarget.style.setProperty("--rx", "0deg");
   e.currentTarget.style.setProperty("--ry", "0deg");
 }
 
-// Tarjeta de la cuadrícula ("holo"). Toda la tarjeta es el enlace.
-function PostCard({ post, categoriesById, eager = false, preview = false }: PostCardProps) {
+// Tarjeta de la cuadrícula ("holo"). El enlace del título se estira (::after) para
+// cubrir toda la tarjeta; el botón de guardar va encima (un botón no puede ir dentro de un <a>).
+function PostCard({ post, categoriesById, eager = false, preview = false, saved = false, onToggleSave }: PostCardProps) {
   const href = safeUrl(post.url) ?? undefined;
   const count = () => {
     if (!preview) registerClick(post.id);
@@ -43,16 +48,10 @@ function PostCard({ post, categoriesById, eager = false, preview = false }: Post
   const image = post.thumbnail ?? post.image;
 
   return (
-    <a
-      href={href}
-      target="_blank"
-      rel="noopener noreferrer"
-      data-cursor="card"
-      onClick={count}
-      onAuxClick={(e) => e.button === 1 && count()}
+    <article
       onPointerMove={tilt}
       onPointerLeave={untilt}
-      className="holo-card group relative flex flex-col rounded-2xl bg-dark border border-white/10 overflow-hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+      className="holo-card group relative flex flex-col rounded-2xl bg-dark border border-white/10 overflow-hidden has-[a:focus-visible]:outline-2 has-[a:focus-visible]:outline-offset-2 has-[a:focus-visible]:outline-white"
     >
       <div className="aspect-video overflow-hidden bg-white/5">
         {image && (
@@ -74,14 +73,34 @@ function PostCard({ post, categoriesById, eager = false, preview = false }: Post
           <span className="truncate">{displayHost(post.url)}</span>
           {post.featured && <Star size={12} className="ml-auto shrink-0 fill-yellow-400 text-yellow-400" aria-label="Featured" />}
         </div>
-        <h3 className="font-primary text-xl leading-tight">{post.title}</h3>
+        <h3 className="font-primary text-xl leading-tight">
+          <a
+            href={href}
+            target="_blank"
+            rel="noopener noreferrer"
+            data-cursor="card"
+            onClick={count}
+            onAuxClick={(e) => e.button === 1 && count()}
+            className="outline-none after:absolute after:inset-0 after:content-['']"
+          >
+            {post.title}
+          </a>
+        </h3>
         <p className="text-sm text-white/60 line-clamp-2">{post.description}</p>
         <div className="mt-auto pt-1">
           <CategoryDots categoryIds={post.categoryIds} categoriesById={categoriesById} />
         </div>
       </div>
       <span aria-hidden="true" className="holo-shine" />
-    </a>
+      {onToggleSave && (
+        <BookmarkButton
+          postId={post.id}
+          saved={saved}
+          onToggle={onToggleSave}
+          className="absolute right-3 top-3 size-9 bg-black/55 backdrop-blur-sm border border-white/15"
+        />
+      )}
+    </article>
   );
 }
 

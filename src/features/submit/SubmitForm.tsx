@@ -201,7 +201,7 @@ export default function SubmitForm({ catalog, userId, isAdmin, pendingCount = 0,
         navigate(`/?q=${encodeURIComponent(state.title.trim())}`);
       } else {
         addToast({ title: "Sent for review", description: "An admin will review it before it goes live.", color: "success" });
-        navigate("/dashboard/my-posts");
+        navigate("/account?status=pending");
       }
     } catch (error) {
       if ((error as { code?: string }).code === "23505") setServerDuplicate(urlKey(normalizedUrl));
@@ -213,7 +213,7 @@ export default function SubmitForm({ catalog, userId, isAdmin, pendingCount = 0,
   const cancel = () => {
     const idx = (window.history.state as { idx?: number } | null)?.idx ?? 0;
     if (idx > 0) navigate(-1);
-    else navigate(post ? "/dashboard/my-posts" : "/");
+    else navigate(post ? "/account" : "/");
   };
 
   // ── Vista previa ─────────────────────────────────────────────────────

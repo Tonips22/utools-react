@@ -8,7 +8,8 @@ import CategoryTabs from "./CategoryTabs";
 import PostCard from "./PostCard";
 import PostRow from "./PostRow";
 import ResultsToolbar from "./ResultsToolbar";
-import { EmptyState, ErrorState } from "./EmptyState";
+import { EmptyState, ErrorState, NoSavedState } from "./EmptyState";
+import { useBookmarks } from "@/features/bookmarks/useBookmarks";
 import { useCatalog } from "./useCatalog";
 import { buildSearchIndex, DEFAULT_SORT, filterPosts, isSortKey, sortPosts, type SortKey } from "./filter";
 import { parseHashQuery } from "./hashQuery";
@@ -20,8 +21,9 @@ const EAGER_IMAGES = 4;
 
 export default function ExplorerPage() {
   const { data, isPending, isError, refetch, isFetching } = useCatalog();
+  const bookmarks = useBookmarks();
 
-  // Filtros en la URL: ?q=&cat=&sort=&view= (enlaces compartibles y botón atrás)
+  // Filtros en la URL: ?q=&cat=&sort=&view=&saved=1 (enlaces compartibles y botón atrás)
   const [params, setParams] = useSearchParams();
 
   // El texto del buscador vive en estado local: React Router aplica los cambios de URL
@@ -41,6 +43,8 @@ export default function ExplorerPage() {
   const categorySlug = params.get("cat");
   const [storedView] = useState(readStoredView);
   const view = resolveView(params.get("view"), storedView);
+  // "Saved" solo tiene sentido con sesión: sin ella se ignora
+  const onlySaved = params.get("saved") === "1" && bookmarks.enabled;
 
   // Varias claves a la vez. `q` se escribe siempre desde el estado local, por si
   // la URL anterior aún no refleja lo último que se escribió.
@@ -74,7 +78,8 @@ export default function ExplorerPage() {
   const index = useMemo(() => buildSearchIndex(posts), [posts]);
   const selected: Category | null = categories.find((c) => c.slug === categorySlug) ?? null;
 
-  const matching = useMemo(() => filterPosts(posts, index, { query, categoryId: null }), [posts, index, query]);
+  const onlyIds = onlySaved ? bookmarks.saved : null;
+  const matching = useMemo(() => filterPosts(posts, index, { query, categoryId: null, onlyIds }), [posts, index, query, onlyIds]);
   const counts = useMemo(() => {
     const map = new Map<number, number>();
     for (const post of matching) for (const id of post.categoryIds) map.set(id, (map.get(id) ?? 0) + 1);
@@ -87,7 +92,7 @@ export default function ExplorerPage() {
 
   // Render incremental: 24 y se añaden más al acercarse al final.
   // El contador va "etiquetado" con los filtros: al cambiarlos vuelve a 24 sin efectos.
-  const filtersKey = `${query}|${selected?.id}|${sort}|${view}`;
+  const filtersKey = `${query}|${selected?.id}|${sort}|${view}|${onlySaved}`;
   const [shown, setShown] = useState({ key: filtersKey, count: PAGE_SIZE });
   const visibleCount = shown.key === filtersKey ? shown.count : PAGE_SIZE;
   const visible = results.slice(0, visibleCount);
@@ -155,12 +160,19 @@ export default function ExplorerPage() {
           onSort={(next) => update({ sort: next === DEFAULT_SORT ? null : next })}
           view={view}
           onView={setView}
+          saved={
+            bookmarks.enabled
+              ? { active: onlySaved, count: bookmarks.saved.size, onToggle: () => update({ saved: onlySaved ? null : "1" }) }
+              : undefined
+          }
         />
 
-        {isPending ? (
+        {isPending || (onlySaved && bookmarks.loading) ? (
           <Results view={view}>{Array.from({ length: 8 }, (_, i) => <Skeleton key={i} variant={view === "list" ? "row" : "card"} />)}</Results>
         ) : isError && !data ? (
           <ErrorState retrying={isFetching} onRetry={() => void refetch()} />
+        ) : onlySaved && bookmarks.saved.size === 0 ? (
+          <NoSavedState onShowAll={() => update({ saved: null })} />
         ) : results.length === 0 ? (
           <EmptyState
             query={query}
@@ -172,9 +184,22 @@ export default function ExplorerPage() {
           <Results view={view}>
             {visible.map((post, i) =>
               view === "list" ? (
-                <PostRow key={post.id} post={post} categoriesById={categoriesById} />
+                <PostRow
+                  key={post.id}
+                  post={post}
+                  categoriesById={categoriesById}
+                  saved={bookmarks.saved.has(post.id)}
+                  onToggleSave={bookmarks.toggle}
+                />
               ) : (
-                <PostCard key={post.id} post={post} categoriesById={categoriesById} eager={i < EAGER_IMAGES} />
+                <PostCard
+                  key={post.id}
+                  post={post}
+                  categoriesById={categoriesById}
+                  eager={i < EAGER_IMAGES}
+                  saved={bookmarks.saved.has(post.id)}
+                  onToggleSave={bookmarks.toggle}
+                />
               ),
             )}
           </Results>

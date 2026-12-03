@@ -111,8 +111,8 @@ function Message({ title, text }: { title: string; text: string }) {
     <div className="flex min-h-[40vh] flex-col items-center justify-center gap-3 text-center">
       <h2 className="font-primary text-3xl">{title}</h2>
       <p className="text-white/60">{text}</p>
-      <Link to="/dashboard/my-posts" className="mt-2 text-sm underline underline-offset-4 text-white/70 hover:text-white">
-        Go to my posts
+      <Link to="/account" className="mt-2 text-sm underline underline-offset-4 text-white/70 hover:text-white">
+        Go to my account
       </Link>
     </div>
   );

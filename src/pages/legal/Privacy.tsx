@@ -137,7 +137,7 @@ export default function Privacy() {
                 <div>
                     <h3 className="text-lg font-semibold text-pink">Data Access and Portability</h3>
                     <ul className="list-disc list-inside pl-4 marker:text-pink">
-                        <li>View all your posts and account information in your Dashboard</li>
+                        <li>View all your posts and account information on your account page (/account)</li>
                         <li>Request a complete export of your personal data</li>
                         <li>Download your uploaded images</li>
                     </ul>
@@ -146,9 +146,9 @@ export default function Privacy() {
                 <div>
                     <h3 className="text-lg font-semibold text-pink">Data Modification and Deletion</h3>
                     <ul className="list-disc list-inside pl-4 marker:text-pink">
-                        <li>Edit or delete your posts at any time through the Dashboard</li>
+                        <li>Edit or delete your posts at any time from your account page</li>
                         <li>Update your profile information</li>
-                        <li>Request complete account deletion (this will permanently remove all your data)</li>
+                        <li>Delete your account at any time from your account page: your profile, posts, images and saved tools are permanently removed right away</li>
                         <li>Opt out of analytics tracking (contact us)</li>
                     </ul>
                 </div>
@@ -157,7 +157,7 @@ export default function Privacy() {
                     <h3 className="text-lg font-semibold text-pink">How to Exercise Your Rights</h3>
                     <p>To exercise any of these rights, you can:</p>
                     <ul className="list-disc list-inside pl-4 marker:text-pink">
-                        <li>Use the built-in controls in your Dashboard</li>
+                        <li>Use the built-in controls on your account page</li>
                         <li>Contact us at: <a className="text-pink" href="mailto:tonnigt22@gmail.com">tonnigt22@gmail.com</a></li>
                         <li>We will respond to your request within 30 days</li>
                     </ul>
@@ -170,7 +170,7 @@ export default function Privacy() {
                     <li><strong>Account Data:</strong> Retained while your account is active</li>
                     <li><strong>Posts and Images:</strong> Retained until you delete them or your account</li>
                     <li><strong>Analytics Data:</strong> Aggregated and anonymized, retained for up to 2 years</li>
-                    <li><strong>Deleted Data:</strong> Permanently removed within 30 days of deletion request</li>
+                    <li><strong>Deleted Data:</strong> Removed immediately when you delete it in the app, or within 30 days of a request by email</li>
                 </ul>
             </section>
 

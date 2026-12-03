@@ -25,7 +25,7 @@ export default function LoginPage() {
   useEffect(preloadAuth, []);
 
   const from = (location.state as { from?: string } | null)?.from;
-  if (user) return <Navigate to={from ?? "/dashboard"} replace />;
+  if (user) return <Navigate to={from ?? "/"} replace />;
 
   const run = async (key: string, action: () => Promise<void>) => {
     setPending(key);

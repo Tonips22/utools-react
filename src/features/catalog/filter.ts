@@ -22,11 +22,17 @@ export function buildSearchIndex(posts: CatalogPost[]): Map<string, string> {
   return new Map(posts.map((p) => [p.id, normalize(`${p.title} ${displayHost(p.url)} ${p.description}`)]));
 }
 
-export type Filters = { query: string; categoryId: number | null };
+export type Filters = {
+  query: string;
+  categoryId: number | null;
+  /** Solo estos ids (favoritos); null = sin filtro */
+  onlyIds?: ReadonlySet<string> | null;
+};
 
-export function filterPosts(posts: CatalogPost[], index: Map<string, string>, { query, categoryId }: Filters) {
+export function filterPosts(posts: CatalogPost[], index: Map<string, string>, { query, categoryId, onlyIds = null }: Filters) {
   const terms = normalize(query).split(/\s+/).filter(Boolean);
   return posts.filter((post) => {
+    if (onlyIds && !onlyIds.has(post.id)) return false;
     if (categoryId !== null && !post.categoryIds.includes(categoryId)) return false;
     if (terms.length === 0) return true;
     const text = index.get(post.id) ?? "";

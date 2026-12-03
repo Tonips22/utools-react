@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router";
-import { LayoutDashboard, LogIn, LogOut, Plus, ShieldUser, Star, User as UserIcon } from "lucide-react";
+import { Bookmark, LogIn, LogOut, Plus, ShieldUser, Star, User as UserIcon } from "lucide-react";
 import { logout, useAuthStore, useIsAdmin } from "@/features/auth/authStore";
 import Avatar from "@/ui/Avatar";
 import { Glow, buttonClasses } from "@/ui/Button";
@@ -63,17 +63,17 @@ export default function Header() {
             <button type="button" onClick={() => navigate("/submit")} className={`${menuItem} text-white/80 hover:bg-white/8 hover:text-white`}>
               <Plus size={16} /> Add tool
             </button>
-            <button type="button" onClick={() => navigate("/dashboard/my-posts")} className={`${menuItem} text-white/80 hover:bg-white/8 hover:text-white`}>
-              <LayoutDashboard size={16} /> My posts
+            <button type="button" onClick={() => navigate("/account")} className={`${menuItem} text-white/80 hover:bg-white/8 hover:text-white`}>
+              <UserIcon size={16} /> My account
+            </button>
+            <button type="button" onClick={() => navigate("/?saved=1")} className={`${menuItem} text-white/80 hover:bg-white/8 hover:text-white`}>
+              <Bookmark size={16} /> Saved
             </button>
             {isAdmin && (
-              <button type="button" onClick={() => navigate("/dashboard/admin")} className={`${menuItem} text-white/80 hover:bg-white/8 hover:text-white`}>
+              <button type="button" onClick={() => navigate("/admin")} className={`${menuItem} text-white/80 hover:bg-white/8 hover:text-white`}>
                 <ShieldUser size={16} /> Admin
               </button>
             )}
-            <button type="button" onClick={() => navigate("/dashboard/profile")} className={`${menuItem} text-white/80 hover:bg-white/8 hover:text-white`}>
-              <UserIcon size={16} /> Profile
-            </button>
             <button type="button" onClick={() => setConfirmLogout(true)} className={`${menuItem} text-red-400 hover:bg-red-500/10 hover:text-red-300`}>
               <LogOut size={16} /> Sign out
             </button>

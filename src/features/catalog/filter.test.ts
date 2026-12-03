@@ -41,6 +41,12 @@ describe("filterPosts", () => {
     expect(ids(filterPosts(posts, index, { query: "library animation", categoryId: null }))).toEqual(["d"]);
     expect(ids(filterPosts(posts, index, { query: "library icon", categoryId: null }))).toEqual([]);
   });
+  it("filtra por favoritos y combina con búsqueda y categoría", () => {
+    const saved = new Set(["b", "c"]);
+    expect(ids(filterPosts(posts, index, { query: "", categoryId: null, onlyIds: saved }))).toEqual(["b", "c"]);
+    expect(ids(filterPosts(posts, index, { query: "icon", categoryId: 7, onlyIds: saved }))).toEqual(["c"]);
+    expect(ids(filterPosts(posts, index, { query: "", categoryId: null, onlyIds: new Set() }))).toEqual([]);
+  });
   it("filtra por una categoría y combina con la búsqueda", () => {
     expect(ids(filterPosts(posts, index, { query: "", categoryId: 7 }))).toEqual(["b", "c"]);
     expect(ids(filterPosts(posts, index, { query: "icon", categoryId: 7 }))).toEqual(["c"]);

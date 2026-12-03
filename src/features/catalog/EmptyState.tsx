@@ -1,4 +1,4 @@
-import { SearchX, WifiOff } from "lucide-react";
+import { Bookmark, SearchX, WifiOff } from "lucide-react";
 import Button from "@/ui/Button";
 import type { Category } from "./types";
 
@@ -37,6 +37,20 @@ export function EmptyState({ query, category, onClearQuery, onClearCategory }: E
         {query.trim() && <Button onClick={onClearQuery}>Clear search</Button>}
         {category && !query.trim() && <Button onClick={onClearCategory}>Show all tools</Button>}
       </div>
+    </div>
+  );
+}
+
+// Filtro "Saved" sin ningún favorito todavía
+export function NoSavedState({ onShowAll }: { onShowAll: () => void }) {
+  return (
+    <div className="flex flex-col items-center gap-4 py-20 text-center text-white/70">
+      <Bookmark size={40} className="text-white/30" aria-hidden="true" />
+      <p className="text-lg">No saved tools yet.</p>
+      <p className="-mt-2 text-sm text-white/50">
+        Tap <Bookmark size={14} className="inline align-[-2px]" aria-label="the bookmark" /> on any tool to keep it here.
+      </p>
+      <Button onClick={onShowAll}>Browse all tools</Button>
     </div>
   );
 }

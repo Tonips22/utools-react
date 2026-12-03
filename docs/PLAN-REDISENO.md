@@ -165,7 +165,7 @@ Migración `20261201200729_data_model_v2.sql`, aditiva y compatible con el front
 
 ### Fase 2 · Arquitectura frontend (M) ✅
 - Estructura: `src/app` (router + providers), `src/features/{catalog,auth,account,submit,admin}`, `src/ui`, `src/layout`, `src/lib`, `src/pages`. Alias único `@/`.
-- TypeScript (`tsconfig` estricto + `pnpm typecheck` en CI) en todo lo nuevo. **Pendiente de pasar a TS cuando se rediseñen:** `features/account/*.jsx` (Fase 5) y ~~`features/submit/PostForm.jsx` (Fase 4)~~ (hecho).
+- TypeScript (`tsconfig` estricto + `pnpm typecheck` en CI) en todo lo nuevo. ~~Pendiente de pasar a TS: `features/account/*.jsx` (Fase 5) y `features/submit/PostForm.jsx` (Fase 4)~~ (hecho: ya no queda JSX).
 - Catálogo (`features/catalog`): se descarga entero con `fetch` (sin supabase-js), se cachea en `localStorage` y se refresca en segundo plano (TanStack Query, `staleTime` 5 min). Búsqueda sin tildes en título + dominio + descripción, filtro de **una** categoría, orden *Most relevant / Newest / A→Z / Z→A*, scroll infinito por render (24 en 24) y registro de clics (1 por post y día). Modelo en inglés: la traducción de columnas vive solo en `features/catalog/api.ts`.
 - Rutas: el explorador es `/`; `/search?…` redirige a `/?…`. Fuera la landing y el modo *Parking* (la variable `VITE_PARKING` de Vercel ya no se usa).
 - Auth (`features/auth`): supabase-js solo se descarga si hay sesión guardada, al volver de OAuth o al entrar en `/login`. `<RequireAuth admin>` espera al perfil (arreglado el bug del admin).
@@ -216,19 +216,28 @@ Plan original:
 - Admin: publica directamente. Usuario: queda en `pending`.
 - Editar un post rechazado muestra el motivo y lo reenvía a revisión.
 
-### Fase 5 · Cuenta (S)
-Una sola página `/account`:
-- Cabecera: avatar, nombre, email, proveedores conectados y "miembro desde".
-- Contadores: publicados, pendientes, rechazados.
-- Lista de mis posts con filtro por estado, editar y borrar.
-- Cerrar sesión.
-- (Opcional) Favoritos/marcadores personales: tabla `bookmarks` y filtro "Mis favoritos" en el explorador. Muy útil para un directorio personal.
+### Fase 5 · Cuenta (S) ✅
+Hecha con OpenSpec (change `account-page`; specs `account` y `bookmarks`, y `catalog-explorer` modificada). Resultado:
+- `/account` sustituye a `/dashboard/*` (redirige; `/dashboard/admin` → `/admin`):
+  - Perfil y contadores por estado, que además filtran (`?status=`).
+  - Pestañas My posts / Saved (`?tab=saved`); filas con estado, fecha, motivo de rechazo, editar, abrir y borrar.
+  - Cerrar sesión y borrar la cuenta (escribir `DELETE`).
+- Borrar la cuenta: RPC `delete_my_account()` (migración nueva, `security definer`; el admin no puede). Las cascadas borran perfil, posts y favoritos; después la app limpia su carpeta de Storage con el token aún válido.
+- Favoritos:
+  - Botón de guardar (icono de marcador, para no confundirlo con la estrella de "featured") en tarjetas y filas, con cambio optimista. Sin sesión lleva al login y se guarda al volver.
+  - Filtro "Saved" (`?saved=1`) combinable con búsqueda y categoría.
+- Tarjetas y filas con "enlace estirado" (`<article>` + `<a>` con `::after`), porque un botón no puede ir dentro de un enlace.
+- Fuera el código heredado: `DashboardLayout`, `Sidebar`, `MyPostsPage`, `ProfilePage`, `ManagedPostCard`, `Label`. Ya no queda JSX.
+- Política de privacidad actualizada (borrado inmediato desde `/account`).
+- JS inicial ≈ 122 KB gzip (sin cambios).
+- **Pendiente del propietario:** `pnpm db:push` de la migración `account_deletion` tras fusionar.
 
 ### Fase 6 · Panel de admin (M)
 - **Cola de moderación**: pendientes con vista previa, aprobar / rechazar con motivo / editar antes de aprobar. Atajos `A` y `R`. Contador en el header.
 - **Posts**: tabla con búsqueda, filtros por estado y categoría, editar, borrar, marcar `featured` y ver clics.
 - **Categorías**: CRUD, color, icono, descripción y orden (arrastrar). No se puede borrar una categoría con posts sin reasignarlos.
 - **Usuarios**: lista con nº de posts, último acceso y conceder o quitar admin.
+- **Rellenar favicon y miniatura de los posts antiguos** (decidido en la Fase 4): botón en el panel que recorre los posts sin `favicon`/`thumbnail` y los genera en el navegador con `fetch-metadata` y el optimizador de `/submit`. Sin service key ni dependencias nuevas.
 - (Opcional) Email al admin cuando entra un `pending`: Database Webhook → Edge Function → Resend (estaba en el TODO).
 
 ### Fase 7 · Contract, rendimiento y cierre (S)

@@ -218,11 +218,43 @@ export async function fetchRemoteImage(url: string, signal?: AbortSignal): Promi
   return res.blob();
 }
 
+// ── Cuenta ───────────────────────────────────────────────────────────
+
+/**
+ * Borra la cuenta del usuario actual:
+ *  1. La RPC delete_my_account() borra el usuario y, en cascada, perfil, posts y favoritos.
+ *     Va primero: si falla, no se ha tocado nada (sus posts conservan sus imágenes).
+ *  2. Sus imágenes en Storage (su carpeta y las de sus posts que estén en otra). El token sigue
+ *     siendo válido unos minutos y las políticas de Storage solo miran el uid del token.
+ *     "Best effort": si algo falla solo quedan archivos huérfanos.
+ *  3. Cierra la sesión en este navegador.
+ */
+export async function deleteMyAccount(userId: string, postImageUrls: (string | null)[]) {
+  const supabase = await getSupabase();
+  const { error } = await supabase.rpc("delete_my_account");
+  if (error) throw error;
+
+  const bucket = supabase.storage.from(IMAGES_BUCKET);
+  try {
+    for (;;) {
+      const { data, error: listErr } = await bucket.list(userId, { limit: 100 });
+      if (listErr || !data?.length) break;
+      const { error: removeErr } = await bucket.remove(data.map((f) => `${userId}/${f.name}`));
+      if (removeErr || data.length < 100) break;
+    }
+    await Promise.all(postImageUrls.map(deleteImageSafe));
+  } catch (cleanupError) {
+    console.warn("Could not clean up images:", cleanupError);
+  }
+  await supabase.auth.signOut({ scope: "local" });
+}
+
 // Mensajes legibles para los errores de las reglas de la BD (Fase 1)
 export function friendlyDbError(error: unknown): string {
   const e = error as { code?: string; message?: string } | null;
   if (e?.code === "23505") return "That link is already on Utools.";
   if (e?.code === "23514") return e.message ?? "Some fields are not valid.";
+  if (e?.code === "42501" && e.message) return e.message;
   if (e?.code === "PGRST116") return "That post doesn't exist or you can't edit it.";
   return e?.message ?? "Something went wrong.";
 }

@@ -9,9 +9,7 @@ import Cursor from "@/ui/Cursor";
 
 // La página principal va en el bundle inicial; el resto se carga al visitarla.
 const LoginPage = lazy(() => import("@/features/auth/LoginPage"));
-const DashboardLayout = lazy(() => import("@/features/account/DashboardLayout"));
-const MyPostsPage = lazy(() => import("@/features/account/MyPostsPage"));
-const ProfilePage = lazy(() => import("@/features/account/ProfilePage"));
+const AccountPage = lazy(() => import("@/features/account/AccountPage"));
 const SubmitPage = lazy(() => import("@/features/submit/SubmitPage"));
 const AdminPage = lazy(() => import("@/features/admin/AdminPage"));
 const Privacy = lazy(() => import("@/pages/legal/Privacy"));
@@ -43,26 +41,11 @@ export default function App() {
             <Route path="/login" element={<LoginPage />} />
             <Route path="/submit" element={<RequireAuth><SubmitPage /></RequireAuth>} />
             <Route path="/submit/:id" element={<RequireAuth><SubmitPage /></RequireAuth>} />
-            <Route
-              path="/dashboard"
-              element={
-                <RequireAuth>
-                  <DashboardLayout />
-                </RequireAuth>
-              }
-            >
-              <Route index element={<Navigate to="my-posts" replace />} />
-              <Route path="my-posts" element={<MyPostsPage />} />
-              <Route path="profile" element={<ProfilePage />} />
-              <Route
-                path="admin"
-                element={
-                  <RequireAuth admin>
-                    <AdminPage />
-                  </RequireAuth>
-                }
-              />
-            </Route>
+            <Route path="/account" element={<RequireAuth><AccountPage /></RequireAuth>} />
+            <Route path="/admin" element={<RequireAuth admin><AdminPage /></RequireAuth>} />
+            {/* Rutas antiguas */}
+            <Route path="/dashboard/admin" element={<Navigate to="/admin" replace />} />
+            <Route path="/dashboard/*" element={<Navigate to="/account" replace />} />
             <Route path="/privacy" element={<Privacy />} />
             <Route path="/service" element={<Terms />} />
             <Route path="*" element={<NotFound />} />
