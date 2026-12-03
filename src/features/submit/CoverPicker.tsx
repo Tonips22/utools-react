@@ -1,5 +1,5 @@
-import { useRef, useState, type DragEvent } from "react";
-import { ImagePlus, LoaderCircle, RotateCcw, Upload } from "lucide-react";
+import { useEffect, useRef, useState, type DragEvent } from "react";
+import { ClipboardPaste, ImagePlus, LoaderCircle, RotateCcw, Upload } from "lucide-react";
 import { formatBytes } from "@/lib/images";
 import type { Cover } from "./formState";
 
@@ -9,14 +9,55 @@ type Props = {
   canUseSite: boolean;
   busy: boolean;
   error?: string;
-  onFile: (file: File) => void;
+  onFile: (file: Blob) => void;
   onUseSite: () => void;
 };
 
-// Imagen del recurso: la del sitio (OG) o una propia, seleccionada o arrastrada.
+/** Primera imagen del portapapeles (Clipboard API asíncrona; pide permiso al navegador). */
+async function readClipboardImage(): Promise<Blob | null> {
+  const items = await navigator.clipboard.read();
+  for (const item of items) {
+    const type = item.types.find((t) => t.startsWith("image/"));
+    if (type) return item.getType(type);
+  }
+  return null;
+}
+
+/** Imagen de un evento paste (Ctrl+V), si la hay. */
+function imageFromPaste(e: ClipboardEvent): File | null {
+  const files = Array.from(e.clipboardData?.files ?? []);
+  return files.find((f) => f.type.startsWith("image/")) ?? null;
+}
+
+// Imagen del recurso: la del sitio (OG) o una propia (seleccionada, arrastrada o pegada).
 export default function CoverPicker({ cover, canUseSite, busy, error, onFile, onUseSite }: Props) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [dragging, setDragging] = useState(false);
+  const [pasteError, setPasteError] = useState<string>();
+
+  // Ctrl+V con una imagen en cualquier parte de la página (p. ej. una captura de Flameshot)
+  useEffect(() => {
+    const onPaste = (e: ClipboardEvent) => {
+      const image = imageFromPaste(e);
+      if (!image) return; // texto: se pega normal en el campo enfocado
+      e.preventDefault();
+      setPasteError(undefined);
+      onFile(image);
+    };
+    document.addEventListener("paste", onPaste);
+    return () => document.removeEventListener("paste", onPaste);
+  }, [onFile]);
+
+  const pasteFromButton = async () => {
+    setPasteError(undefined);
+    try {
+      const image = await readClipboardImage();
+      if (image) onFile(image);
+      else setPasteError("There's no image in the clipboard. Copy a screenshot and try again.");
+    } catch {
+      setPasteError("Your browser blocked clipboard access. Press Ctrl+V (⌘V) instead.");
+    }
+  };
   const src = cover?.kind === "new" ? cover.preview : cover?.image;
 
   const onDrop = (e: DragEvent) => {
@@ -64,7 +105,7 @@ export default function CoverPicker({ cover, canUseSite, busy, error, onFile, on
                 className="flex flex-col items-center gap-2 text-sm text-white/60 hover:text-white transition-colors cursor-pointer"
               >
                 <ImagePlus size={28} aria-hidden="true" />
-                {dragging ? "Drop the image" : "Drag an image here or click to upload"}
+                {dragging ? "Drop the image" : "Drag, paste (Ctrl+V) or click to upload an image"}
                 <span className="text-xs text-white/40">PNG, JPG, WebP, AVIF, GIF or SVG · max 25 MB</span>
               </button>
             )}
@@ -78,6 +119,9 @@ export default function CoverPicker({ cover, canUseSite, busy, error, onFile, on
             <Upload size={14} aria-hidden="true" /> Upload my own
           </button>
         )}
+        <button type="button" onClick={() => void pasteFromButton()} className="inline-flex items-center gap-1.5 text-white/70 hover:text-white cursor-pointer">
+          <ClipboardPaste size={14} aria-hidden="true" /> Paste image
+        </button>
         {canUseSite && (
           <button type="button" onClick={onUseSite} className="inline-flex items-center gap-1.5 text-white/70 hover:text-white cursor-pointer">
             <RotateCcw size={14} aria-hidden="true" /> Use the site's image
@@ -96,9 +140,9 @@ export default function CoverPicker({ cover, canUseSite, busy, error, onFile, on
           e.target.value = "";
         }}
       />
-      {error && (
+      {(error || pasteError) && (
         <p id="cover-error" className="mt-2 text-sm text-danger">
-          {error}
+          {error ?? pasteError}
         </p>
       )}
     </div>

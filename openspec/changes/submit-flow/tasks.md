@@ -29,7 +29,7 @@
   - URL con autocompletado (sin pisar campos tocados) y aviso de duplicado.
   - Título y descripción con contador.
   - Categorías (máximo 3, filtrables).
-  - Imagen (OG, subir o arrastrar) con el peso optimizado.
+  - Imagen (OG, subir, arrastrar o pegar del portapapeles) con el peso optimizado.
   - Motivo de rechazo visible al editar.
   - Errores junto a cada campo.
 - [x] 3.3 Vista previa en vivo con `PostCard`.

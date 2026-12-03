@@ -39,11 +39,15 @@ Al introducir la URL, el formulario SHALL avisar si ya existe en el catálogo pu
 - **THEN** se avisa de que "Squoosh" ya está en Utools y no se puede enviar
 
 ### Requirement: Imagen del recurso
-Cada recurso SHALL tener imagen. Puede venir de la imagen OG o de un archivo propio (seleccionado o arrastrado), que sustituye a la OG. La imagen SHALL redimensionarse y comprimirse en el navegador antes de subirse, generando una versión de 800 px y una miniatura de 400 px. El favicon, si existe, SHALL guardarse como imagen de 64 px. Todo se aloja en el Storage de la app.
+Cada recurso SHALL tener imagen. Puede venir de la imagen OG o de una imagen propia (seleccionada, arrastrada o pegada desde el portapapeles), que sustituye a la OG. La imagen SHALL redimensionarse y comprimirse en el navegador antes de subirse, generando una versión de 800 px y una miniatura de 400 px. El favicon, si existe, SHALL guardarse como imagen de 64 px. Todo se aloja en el Storage de la app.
 
 #### Scenario: Imagen propia
 - **WHEN** el usuario arrastra una imagen de 3 MB
 - **THEN** se muestra optimizada en la vista previa, con el peso final, y sustituye a la OG
+
+#### Scenario: Pegar una captura
+- **WHEN** el usuario copia una captura de pantalla y pulsa "Paste image" o Ctrl+V en la página
+- **THEN** la captura se optimiza y sustituye a la OG; si el portapapeles no tiene imagen, se avisa y Ctrl+V sobre un campo de texto sigue pegando texto
 
 #### Scenario: Sin imagen
 - **WHEN** no hay imagen OG ni propia

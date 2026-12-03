@@ -162,7 +162,8 @@ export default function SubmitForm({ catalog, userId, isAdmin, pendingCount = 0,
   };
 
   // ── Imagen propia ────────────────────────────────────────────────────
-  const onFile = async (file: File) => {
+  // Estable entre renders: CoverPicker lo usa en un listener global de "paste"
+  const onFile = useCallback(async (file: Blob) => {
     setCoverBusy(true);
     setCoverError(undefined);
     try {
@@ -173,7 +174,9 @@ export default function SubmitForm({ catalog, userId, isAdmin, pendingCount = 0,
     } finally {
       setCoverBusy(false);
     }
-  };
+  }, []);
+
+  const onFileVoid = useCallback((file: Blob) => void onFile(file), [onFile]);
 
   // ── Validación y guardado ────────────────────────────────────────────
   const errors = validate(state, normalizedUrl);
@@ -344,7 +347,7 @@ export default function SubmitForm({ catalog, userId, isAdmin, pendingCount = 0,
           canUseSite={state.siteCover !== null && state.cover !== state.siteCover}
           busy={coverBusy}
           error={coverError ?? shown.cover}
-          onFile={(file) => void onFile(file)}
+          onFile={onFileVoid}
           onUseSite={() => dispatch({ type: "useSiteCover" })}
         />
 
