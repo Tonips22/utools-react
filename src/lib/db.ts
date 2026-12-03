@@ -4,6 +4,7 @@
 import { getSupabase } from "./supabase";
 import type { Database } from "./database.types";
 import type { OptimizedImage } from "./images";
+import { env } from "./env";
 
 type PostUpdate = Database["public"]["Tables"]["posts"]["Update"];
 export type PostStatus = "pending" | "published" | "rejected";
@@ -33,9 +34,9 @@ export async function getUserPostsCount(userId: string, status?: PostStatus) {
 
 export async function getPostById(postId: string) {
   const supabase = await getSupabase();
-  const { data, error } = await supabase.from("posts").select(POST_WITH_CATEGORIES).eq("id", postId).single();
+  const { data, error } = await supabase.from("posts").select(POST_WITH_CATEGORIES).eq("id", postId).maybeSingle();
   if (error) throw error;
-  return data;
+  return data; // null si no existe o RLS no deja verlo
 }
 
 export async function getAllCategories() {
@@ -45,12 +46,7 @@ export async function getAllCategories() {
   return data;
 }
 
-export async function getProfileById(userId: string) {
-  const supabase = await getSupabase();
-  const { data, error } = await supabase.from("profiles").select("*").eq("id", userId).maybeSingle();
-  if (error) throw error;
-  return data;
-}
+// getProfileById vive en authStore.ts: así este módulo no entra en el bundle inicial.
 
 // ── Imágenes ─────────────────────────────────────────────────────────
 
@@ -89,43 +85,80 @@ export async function deleteImageSafe(imageUrl: string | null | undefined) {
 
 // ── Posts ────────────────────────────────────────────────────────────
 
-// Borra el post (las categorías y favoritos caen en cascada) y después su imagen.
+// Borra el post (las categorías y favoritos caen en cascada) y después sus imágenes.
 export async function deletePostCascade(postId: string) {
   const supabase = await getSupabase();
-  const { data: post, error: fetchErr } = await supabase.from("posts").select("imagen").eq("id", postId).single();
+  const { data: post, error: fetchErr } = await supabase
+    .from("posts")
+    .select("imagen, thumbnail, favicon")
+    .eq("id", postId)
+    .single();
   if (fetchErr) throw fetchErr;
 
   const { error } = await supabase.from("posts").delete().eq("id", postId);
   if (error) throw error;
 
-  await deleteImageSafe(post?.imagen);
+  await Promise.all([post.imagen, post.thumbnail, post.favicon].map(deleteImageSafe));
 }
 
-export async function userCreatePost(
-  title: string,
-  description: string,
-  link: string,
-  imageUrl: string | null,
-  userId: string,
-  categoryIds: number[],
-) {
+export type PostInput = {
+  title: string;
+  description: string;
+  url: string;
+  image: string;
+  thumbnail: string | null;
+  favicon: string | null;
+  categoryIds: number[];
+};
+
+/** Crea el post con sus categorías. El admin publica directamente; el resto queda pendiente (lo fuerza la BD). */
+export async function createPost(userId: string, input: PostInput, { publish = false } = {}) {
   const supabase = await getSupabase();
   const { data: post, error } = await supabase
     .from("posts")
-    .insert({ titulo: title, descripcion: description, enlace: link, imagen: imageUrl, usuario_id: userId })
-    .select("id")
+    .insert({
+      titulo: input.title,
+      descripcion: input.description || null,
+      enlace: input.url,
+      imagen: input.image,
+      thumbnail: input.thumbnail,
+      favicon: input.favicon,
+      usuario_id: userId,
+      ...(publish ? { estado: "published" } : {}),
+    })
+    .select("id, estado")
     .single();
   if (error) throw error;
 
   const { error: catErr } = await supabase
     .from("post_categories")
-    .insert(categoryIds.map((id) => ({ post_id: post.id, category_id: id })));
+    .insert(input.categoryIds.map((id) => ({ post_id: post.id, category_id: id })));
   if (catErr) {
     // Sin categorías el post quedaría huérfano: deshacer.
     await supabase.from("posts").delete().eq("id", post.id);
     throw catErr;
   }
-  return post;
+  return post as { id: string; estado: PostStatus };
+}
+
+/** Edita el post (sin categorías: ver updatePostCategories). Para un usuario normal la BD lo devuelve a revisión. */
+export async function editPost(postId: string, input: Omit<PostInput, "categoryIds">) {
+  const supabase = await getSupabase();
+  const { data, error } = await supabase
+    .from("posts")
+    .update({
+      titulo: input.title,
+      descripcion: input.description || null,
+      enlace: input.url,
+      imagen: input.image,
+      thumbnail: input.thumbnail,
+      favicon: input.favicon,
+    })
+    .eq("id", postId)
+    .select("id, estado")
+    .single();
+  if (error) throw error;
+  return data as { id: string; estado: PostStatus };
 }
 
 export async function updatePost(postId: string, fields: PostUpdate) {
@@ -145,10 +178,51 @@ export async function updatePostCategories(postId: string, categoryIds: number[]
   if (error) throw error;
 }
 
+// ── Metadatos de enlaces (Edge Function fetch-metadata) ──────────────
+
+export type LinkMetadata = {
+  url: string;
+  title: string | null;
+  description: string | null;
+  image: string | null;
+  favicon: string | null;
+};
+
+async function callMetadataFunction(body: { url: string } | { image: string }, signal?: AbortSignal) {
+  const supabase = await getSupabase();
+  const { data } = await supabase.auth.getSession();
+  const token = data.session?.access_token;
+  if (!token) throw new Error("Sign in to fetch link details.");
+  const res = await fetch(`${env.supabaseUrl}/functions/v1/fetch-metadata`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}`, apikey: env.supabaseKey },
+    body: JSON.stringify(body),
+    signal,
+  });
+  if (!res.ok) {
+    const payload = await res.json().catch(() => null);
+    throw new Error(payload?.message ?? "Could not fetch link details.");
+  }
+  return res;
+}
+
+/** Título, descripción, imagen OG y favicon de una URL pública. */
+export async function fetchLinkMetadata(url: string, signal?: AbortSignal): Promise<LinkMetadata> {
+  const res = await callMetadataFunction({ url }, signal);
+  return res.json();
+}
+
+/** Descarga una imagen remota a través de la función (la mayoría de webs no permiten CORS). */
+export async function fetchRemoteImage(url: string, signal?: AbortSignal): Promise<Blob> {
+  const res = await callMetadataFunction({ image: url }, signal);
+  return res.blob();
+}
+
 // Mensajes legibles para los errores de las reglas de la BD (Fase 1)
 export function friendlyDbError(error: unknown): string {
   const e = error as { code?: string; message?: string } | null;
   if (e?.code === "23505") return "That link is already on Utools.";
   if (e?.code === "23514") return e.message ?? "Some fields are not valid.";
+  if (e?.code === "PGRST116") return "That post doesn't exist or you can't edit it.";
   return e?.message ?? "Something went wrong.";
 }

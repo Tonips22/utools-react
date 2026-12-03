@@ -1,7 +1,6 @@
 import { create } from "zustand";
 import type { Provider, User } from "@supabase/supabase-js";
 import { getSupabase, hasStoredSession, isAuthCallback } from "@/lib/supabase";
-import { getProfileById } from "@/lib/db";
 import { addToast } from "@/lib/toast";
 import type { Database } from "@/lib/database.types";
 
@@ -21,6 +20,14 @@ export const useAuthStore = create<AuthState>()(() => ({
 }));
 
 export const useIsAdmin = () => useAuthStore((s) => s.profile?.is_admin === true);
+
+// Aquí y no en lib/db.ts: el store está en el bundle inicial y db.ts no debe estarlo.
+async function getProfileById(userId: string): Promise<Profile | null> {
+  const supabase = await getSupabase();
+  const { data, error } = await supabase.from("profiles").select("*").eq("id", userId).maybeSingle();
+  if (error) throw error;
+  return data;
+}
 
 let connected: Promise<void> | null = null;
 
@@ -75,7 +82,25 @@ export function initAuth() {
   }
 }
 
-export async function loginWithProvider(provider: Provider) {
+const RETURN_KEY = "utools:return-to";
+
+/** Ruta a la que volver tras el login OAuth (solo rutas internas). */
+export function consumeReturnPath(): string | null {
+  try {
+    const path = sessionStorage.getItem(RETURN_KEY);
+    sessionStorage.removeItem(RETURN_KEY);
+    return path?.startsWith("/") && !path.startsWith("//") ? path : null;
+  } catch {
+    return null;
+  }
+}
+
+export async function loginWithProvider(provider: Provider, returnTo?: string) {
+  try {
+    if (returnTo) sessionStorage.setItem(RETURN_KEY, returnTo);
+  } catch {
+    // sin sessionStorage se vuelve a la portada
+  }
   await connect();
   const supabase = await getSupabase();
   const { error } = await supabase.auth.signInWithOAuth({
