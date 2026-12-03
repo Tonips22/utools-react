@@ -23,8 +23,8 @@ Define el panel de administración para moderar y gestionar los recursos del cat
 El admin SHALL poder aprobar un pendiente. El post SHALL quedar publicado y aparecer en el explorador, y SHALL salir de la cola al instante.
 
 #### Scenario: Aprobar
-- **WHEN** el admin pulsa "Approve" (o `A`) en un pendiente
-- **THEN** el post desaparece de la cola, queda publicado y el contador de pendientes baja
+- **WHEN** el admin pulsa "Approve" (o `Shift+A`) en un pendiente
+- **THEN** el post desaparece de la cola, queda publicado, el contador de pendientes baja y aparece un aviso con "Undo" que lo devuelve a la cola
 
 #### Scenario: Fallo al aprobar
 - **WHEN** la petición falla
@@ -34,8 +34,8 @@ El admin SHALL poder aprobar un pendiente. El post SHALL quedar publicado y apar
 El admin SHALL poder rechazar un pendiente indicando un motivo, elegido de una lista de motivos rápidos o escrito (máximo 500 caracteres). El motivo SHALL ser el que ve el autor al editar su post.
 
 #### Scenario: Rechazo con motivo rápido
-- **WHEN** el admin pulsa "Reject" (o `R`), elige "Broken link" y confirma
-- **THEN** el post queda rechazado con ese motivo y sale de la cola
+- **WHEN** el admin pulsa "Reject" (o `Shift+R`), elige "Broken link" y confirma
+- **THEN** el post queda rechazado con ese motivo, sale de la cola y aparece un aviso con "Undo"
 
 #### Scenario: Sin motivo
 - **WHEN** el admin intenta rechazar sin ningún motivo
@@ -49,11 +49,15 @@ Desde la cola y la lista, el admin SHALL poder abrir cualquier post en `/submit/
 - **THEN** vuelve a la cola y el post sigue pendiente con el título corregido
 
 ### Requirement: Atajos de teclado en la cola
-En la cola, `J`/`K` SHALL mover la selección entre pendientes, y `A`, `R` y `E` SHALL aprobar, rechazar y editar el seleccionado. Los atajos no SHALL actuar mientras se escribe en un campo de texto o hay un diálogo abierto.
+En la cola, `J`/`K` SHALL mover la selección entre pendientes, y `Shift+A`, `Shift+R` y `Shift+E` SHALL aprobar, rechazar y editar el seleccionado (con modificador, para no actuar por una tecla suelta; Ctrl no se usa porque Ctrl+A/R/E ya son del navegador). Una tecla suelta (A, R, E) no SHALL hacer nada. Los atajos no SHALL actuar mientras se escribe en un campo de texto o hay un diálogo abierto.
 
 #### Scenario: Moderar con el teclado
-- **WHEN** el admin pulsa `J` y después `A`
+- **WHEN** el admin pulsa `J` y después `Shift+A`
 - **THEN** se aprueba el segundo pendiente
+
+#### Scenario: Tecla suelta
+- **WHEN** el admin pulsa `A` sin Shift
+- **THEN** no ocurre nada
 
 ### Requirement: Gestión de todos los posts
 `/admin/posts` SHALL listar todos los posts con su estado, categorías, clics, destacado y fecha. SHALL permitir buscar por texto, filtrar por estado y categoría, y ordenar por fecha, clics o título, con el estado en la URL. Por post SHALL permitir: abrir, editar, marcar o desmarcar como destacado, cambiar el estado (rechazar pide motivo) y borrar tras confirmar, borrando también sus imágenes.
@@ -82,7 +86,7 @@ Ambos SHALL optimizarse y alojarse en el Storage de la app. El proceso SHALL mos
 - **THEN** ese post se marca como fallido y el proceso continúa con los demás
 
 ### Requirement: Contador de pendientes
-Para el admin, el header SHALL mostrar un indicador sobre el avatar cuando haya pendientes, y el menú SHALL mostrar cuántos hay junto a "Admin". Para los demás usuarios no SHALL hacerse esa consulta.
+Cambiar el estado desde la lista de posts SHALL mostrar el mismo aviso con "Undo". Para el admin, el header SHALL mostrar un indicador sobre el avatar cuando haya pendientes, y el menú SHALL mostrar cuántos hay junto a "Admin". Para los demás usuarios no SHALL hacerse esa consulta.
 
 #### Scenario: Llega un pendiente
 - **WHEN** hay 3 posts pendientes y el admin abre la app

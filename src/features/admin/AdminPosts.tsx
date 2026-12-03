@@ -14,7 +14,7 @@ import SelectMenu from "@/ui/SelectMenu";
 import BackfillPanel from "./BackfillPanel";
 import RejectDialog from "./RejectDialog";
 import { timeAgo } from "./format";
-import { useAdminPosts, useModerate } from "./useAdminPosts";
+import { useAdminPosts, useModerate, useSetStatus } from "./useAdminPosts";
 
 const SORTS = { newest: "Newest", oldest: "Oldest", clicks: "Most clicks", az: "A → Z" } as const;
 type Sort = keyof typeof SORTS;
@@ -40,6 +40,7 @@ export default function AdminPosts() {
   const categories = useMemo(() => catalog.data?.categories ?? [], [catalog.data]);
   const categoriesById = useMemo(() => new Map(categories.map((c) => [c.id, c])), [categories]);
   const moderate = useModerate();
+  const setStatus = useSetStatus();
 
   const [params, setParams] = useSearchParams();
   const q = params.get("q") ?? "";
@@ -90,7 +91,7 @@ export default function AdminPosts() {
   const changeStatus = (post: AdminPost, next: PostStatus) => {
     if (next === post.status) return;
     if (next === "rejected") setRejecting(post);
-    else moderate.mutate({ type: "status", post, status: next });
+    else setStatus(post, next);
   };
 
   const statusMenu = (post: AdminPost) => (
@@ -279,7 +280,7 @@ export default function AdminPosts() {
         title={rejecting?.title ?? null}
         onClose={() => setRejecting(null)}
         onConfirm={(reason) => {
-          if (rejecting) moderate.mutate({ type: "status", post: rejecting, status: "rejected", reason });
+          if (rejecting) setStatus(rejecting, "rejected", reason);
           setRejecting(null);
         }}
       />

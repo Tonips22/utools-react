@@ -12,7 +12,20 @@
   z-index: 9999;
   pointer-events: none;
   opacity: 0;
+  /* Anula los estilos por defecto de [popover] */
+  width: auto;
+  height: auto;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  overflow: visible;
+  color: inherit;
   transition: opacity 0.25s ease;
+}
+/* Como elemento de la top layer tendría un ::backdrop a pantalla completa que tapa los clics */
+.cursor::backdrop {
+  display: none;
 }
 .cursor.cursor-visible {
   opacity: 1;
@@ -113,8 +126,9 @@
   animation: none;
 }
 
-/* Otros interactivos (pestañas, filtros, selects): anillo blanco centrado en la punta */
-.cursor[data-kind="other"] .circle {
+/* "Puntero transparente": enlaces internos y otros interactivos (pestañas, filtros, selects).
+   Anillo blanco sin relleno centrado en la punta */
+.cursor[data-kind="transparent"] .circle {
   width: 22px;
   height: 22px;
   translate: -50% -50%;

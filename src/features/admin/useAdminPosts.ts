@@ -87,3 +87,33 @@ export function useModerate() {
     },
   });
 }
+
+const STATUS_TOAST: Record<PostStatus, string> = { published: "Approved", rejected: "Rejected", pending: "Moved to pending" };
+
+/** Cambiar el estado con aviso y "Undo" (vuelve al estado anterior). */
+export function useSetStatus() {
+  const moderate = useModerate();
+  return (post: AdminPost, status: PostStatus, reason?: string) =>
+    moderate.mutate(
+      { type: "status", post, status, reason },
+      {
+        onSuccess: () =>
+          addToast({
+            title: STATUS_TOAST[status],
+            description:
+              status === "published" ? `“${post.title}” is live on Utools.` : status === "rejected" ? `“${post.title}” · ${reason}` : `“${post.title}”`,
+            color: status === "published" ? "success" : "default",
+            action: {
+              label: "Undo",
+              onClick: () =>
+                moderate.mutate({
+                  type: "status",
+                  post: { ...post, status, rejectionReason: status === "rejected" ? (reason ?? null) : null },
+                  status: post.status,
+                  reason: post.rejectionReason ?? undefined,
+                }),
+            },
+          }),
+      },
+    );
+}

@@ -8,9 +8,12 @@ import "./cursor.css";
 // Estados según lo que haya bajo el puntero (atributo `data-cursor` o tipo de elemento):
 //   reposo                          → punto con degradado arriba a la derecha + estela; respira si se para
 //   primary|success|danger|neutral  → se convierte en el contorno del botón, que se deja atraer
-//   card y enlaces (a[href])        → "Open ↗" en blanco
+//   card y enlaces externos         → "Open ↗" en blanco
 //   campo de texto                  → barra vertical centrada en la punta
-//   otros interactivos              → anillo blanco centrado en la punta
+//   "transparent": enlaces internos y otros interactivos → anillo blanco sin relleno centrado en la punta
+//
+// El cursor es un popover: así puede ir en la "top layer" por encima de los <dialog> modales
+// (cada vez que se abre uno, se vuelve a mostrar para quedar encima).
 // Y en cada clic, una ráfaga de partículas blanca (verde/roja/gris en botones de acción).
 
 const INTERACTIVE = "a[href], button:not(:disabled), label, select, summary, input, textarea, [role='button'], [role='tab'], [role='option'], [data-cursor]";
@@ -21,14 +24,19 @@ const TRAIL_EASE = 0.38;
 const MAGNET = 0.15; // cuánto se desplaza el botón hacia el puntero
 const IDLE_MS = 1200;
 
-type Kind = "primary" | "danger" | "success" | "neutral" | "card" | "text" | "link" | "other";
+type Kind = "primary" | "danger" | "success" | "neutral" | "card" | "text" | "link" | "transparent";
+
+/** Enlace que sale de la app (otra web o pestaña nueva) */
+function isExternal(a: HTMLAnchorElement) {
+  return a.target === "_blank" || a.origin !== window.location.origin;
+}
 
 function kindOf(el: Element): Kind {
   const tagged = el.closest<HTMLElement>("[data-cursor]")?.dataset.cursor;
   if (tagged) return tagged as Kind;
   if (el.matches("textarea, input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file])")) return "text";
-  if (el.matches("a[href]")) return "link";
-  return "other";
+  if (el instanceof HTMLAnchorElement && el.href) return isExternal(el) ? "link" : "transparent";
+  return "transparent";
 }
 
 export default function Cursor() {
@@ -143,7 +151,7 @@ export default function Cursor() {
         dot.style.setProperty("--angle", `${i * 45 + Math.random() * 20}deg`);
         layer.append(dot);
       }
-      document.body.append(layer);
+      root.append(layer); // dentro del popover: también por encima de los modales
       setTimeout(() => layer.remove(), 600);
     };
 
@@ -154,11 +162,27 @@ export default function Cursor() {
       root.dataset.kind = "";
     };
 
+    // Por encima de todo, también de los <dialog> modales (top layer)
+    const raise = () => {
+      try {
+        if (root.matches(":popover-open")) root.hidePopover();
+        root.showPopover();
+      } catch {
+        // navegador sin popover: el cursor queda bajo los modales
+      }
+    };
+    raise();
+    const observer = new MutationObserver((records) => {
+      if (records.some((r) => r.target instanceof HTMLDialogElement && r.target.open)) raise();
+    });
+    observer.observe(document.body, { subtree: true, attributeFilter: ["open"] });
+
     document.addEventListener("pointermove", onMove, { passive: true });
     document.addEventListener("pointerover", onOver, { passive: true });
     document.addEventListener("pointerdown", onDown, { passive: true });
     document.documentElement.addEventListener("pointerleave", onLeave);
     return () => {
+      observer.disconnect();
       cancelAnimationFrame(frame);
       clearTimeout(idleTimer);
       release();
@@ -170,7 +194,7 @@ export default function Cursor() {
   }, []);
 
   return (
-    <div ref={rootRef} className="cursor" data-kind="" aria-hidden="true">
+    <div ref={rootRef} className="cursor" data-kind="" aria-hidden="true" popover="manual">
       {Array.from({ length: TRAIL }, (_, i) => (
         <div key={i} className="cursor-trail" style={{ "--i": i } as CSSProperties} />
       ))}

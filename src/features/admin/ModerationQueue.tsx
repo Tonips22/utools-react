@@ -9,7 +9,7 @@ import SiteIcon from "@/features/catalog/SiteIcon";
 import { useCatalog } from "@/features/catalog/useCatalog";
 import { timeAgo } from "./format";
 import RejectDialog from "./RejectDialog";
-import { useAdminPosts, useModerate } from "./useAdminPosts";
+import { useAdminPosts, useSetStatus } from "./useAdminPosts";
 
 /** No reaccionar a atajos mientras se escribe o hay un diálogo abierto. */
 function shortcutsBlocked(e: KeyboardEvent) {
@@ -33,7 +33,6 @@ export default function ModerationQueue() {
   const { data, isPending, isError, refetch } = useAdminPosts();
   const catalog = useCatalog();
   const categoriesById = useMemo(() => new Map((catalog.data?.categories ?? []).map((c) => [c.id, c])), [catalog.data]);
-  const moderate = useModerate();
 
   const queue = useMemo(
     () => (data ?? []).filter((p) => p.status === "pending").sort((a, b) => a.createdAt.localeCompare(b.createdAt)),
@@ -45,24 +44,28 @@ export default function ModerationQueue() {
   const selected = queue[current] as AdminPost | undefined;
   const [rejecting, setRejecting] = useState<AdminPost | null>(null);
 
-  const approve = (post: AdminPost) => moderate.mutate({ type: "status", post, status: "published" });
+  const decide = useSetStatus();
+  const approve = (post: AdminPost) => decide(post, "published");
   const edit = (post: AdminPost) => navigate(`/submit/${post.id}`);
 
-  // Atajos: J/K moverse · A aprobar · R rechazar · E editar
+  // Atajos: J/K moverse · Shift+A aprobar · Shift+R rechazar · Shift+E editar.
+  // Las acciones llevan Shift para no dispararlas con una tecla suelta (Ctrl+R/E/A ya son del navegador).
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (shortcutsBlocked(e) || !selected) return;
-      const key = e.key.toLowerCase();
-      if (key === "j" || key === "k") {
+      const key = e.code; // independiente de la distribución y de Shift
+      if (!e.shiftKey && (key === "KeyJ" || key === "KeyK")) {
         e.preventDefault();
-        setIndex(Math.min(queue.length - 1, Math.max(0, current + (key === "j" ? 1 : -1))));
-      } else if (key === "a") {
+        setIndex(Math.min(queue.length - 1, Math.max(0, current + (key === "KeyJ" ? 1 : -1))));
+      } else if (!e.shiftKey) {
+        return;
+      } else if (key === "KeyA") {
         e.preventDefault();
         approve(selected);
-      } else if (key === "r") {
+      } else if (key === "KeyR") {
         e.preventDefault();
         setRejecting(selected);
-      } else if (key === "e") {
+      } else if (key === "KeyE") {
         e.preventDefault();
         edit(selected);
       }
@@ -115,7 +118,7 @@ export default function ModerationQueue() {
         </p>
         <p className="hidden sm:flex items-center gap-1.5">
           <Kbd>J</Kbd>
-          <Kbd>K</Kbd> move · <Kbd>A</Kbd> approve · <Kbd>R</Kbd> reject · <Kbd>E</Kbd> edit
+          <Kbd>K</Kbd> move · <Kbd>⇧A</Kbd> approve · <Kbd>⇧R</Kbd> reject · <Kbd>⇧E</Kbd> edit
         </p>
       </div>
 
@@ -149,14 +152,14 @@ export default function ModerationQueue() {
                 <p className="text-sm text-white/70">{post.description || <em className="text-white/40">No description</em>}</p>
                 <CategoryDots categoryIds={post.categoryIds} categoriesById={categoriesById} />
                 <div className="mt-auto flex flex-wrap items-center gap-2 pt-3">
-                  <Button variant="success" onClick={() => approve(post)} aria-keyshortcuts={isSelected ? "A" : undefined}>
-                    <Check size={16} aria-hidden="true" /> Approve {isSelected && <Kbd>A</Kbd>}
+                  <Button variant="success" onClick={() => approve(post)} aria-keyshortcuts={isSelected ? "Shift+A" : undefined}>
+                    <Check size={16} aria-hidden="true" /> Approve {isSelected && <Kbd>⇧A</Kbd>}
                   </Button>
-                  <Button variant="danger" onClick={() => setRejecting(post)} aria-keyshortcuts={isSelected ? "R" : undefined}>
-                    <X size={16} aria-hidden="true" /> Reject {isSelected && <Kbd>R</Kbd>}
+                  <Button variant="danger" onClick={() => setRejecting(post)} aria-keyshortcuts={isSelected ? "Shift+R" : undefined}>
+                    <X size={16} aria-hidden="true" /> Reject {isSelected && <Kbd>⇧R</Kbd>}
                   </Button>
-                  <Button variant="neutral" onClick={() => edit(post)} aria-keyshortcuts={isSelected ? "E" : undefined}>
-                    <Pencil size={14} aria-hidden="true" /> Edit {isSelected && <Kbd>E</Kbd>}
+                  <Button variant="neutral" data-cursor="transparent" onClick={() => edit(post)} aria-keyshortcuts={isSelected ? "Shift+E" : undefined}>
+                    <Pencil size={14} aria-hidden="true" /> Edit {isSelected && <Kbd>⇧E</Kbd>}
                   </Button>
                 </div>
               </div>
@@ -169,7 +172,7 @@ export default function ModerationQueue() {
         title={rejecting?.title ?? null}
         onClose={() => setRejecting(null)}
         onConfirm={(reason) => {
-          if (rejecting) moderate.mutate({ type: "status", post: rejecting, status: "rejected", reason });
+          if (rejecting) decide(rejecting, "rejected", reason);
           setRejecting(null);
         }}
       />
