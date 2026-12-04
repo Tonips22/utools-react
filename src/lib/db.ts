@@ -9,7 +9,7 @@ import { env } from "./env";
 type PostUpdate = Database["public"]["Tables"]["posts"]["Update"];
 export type PostStatus = "pending" | "published" | "rejected";
 
-const POST_WITH_CATEGORIES = "*, post_categories(categories(id, nombre, color, slug))";
+const POST_WITH_CATEGORIES = "*, post_categories(categories(id, name, color, slug))";
 export const IMAGES_BUCKET = "post-images";
 
 export async function getUserPosts(userId: string) {
@@ -17,7 +17,7 @@ export async function getUserPosts(userId: string) {
   const { data, error } = await supabase
     .from("posts")
     .select(POST_WITH_CATEGORIES)
-    .eq("usuario_id", userId)
+    .eq("user_id", userId)
     .order("created_at", { ascending: false });
   if (error) throw error;
   return data;
@@ -25,8 +25,8 @@ export async function getUserPosts(userId: string) {
 
 export async function getUserPostsCount(userId: string, status?: PostStatus) {
   const supabase = await getSupabase();
-  let query = supabase.from("posts").select("id", { count: "exact", head: true }).eq("usuario_id", userId);
-  if (status) query = query.eq("estado", status);
+  let query = supabase.from("posts").select("id", { count: "exact", head: true }).eq("user_id", userId);
+  if (status) query = query.eq("status", status);
   const { count, error } = await query;
   if (error) throw error;
   return count ?? 0;
@@ -90,7 +90,7 @@ export async function deletePostCascade(postId: string) {
   const supabase = await getSupabase();
   const { data: post, error: fetchErr } = await supabase
     .from("posts")
-    .select("imagen, thumbnail, favicon")
+    .select("image, thumbnail, favicon")
     .eq("id", postId)
     .single();
   if (fetchErr) throw fetchErr;
@@ -98,7 +98,7 @@ export async function deletePostCascade(postId: string) {
   const { error } = await supabase.from("posts").delete().eq("id", postId);
   if (error) throw error;
 
-  await Promise.all([post.imagen, post.thumbnail, post.favicon].map(deleteImageSafe));
+  await Promise.all([post.image, post.thumbnail, post.favicon].map(deleteImageSafe));
 }
 
 export type PostInput = {
@@ -117,16 +117,16 @@ export async function createPost(userId: string, input: PostInput, { publish = f
   const { data: post, error } = await supabase
     .from("posts")
     .insert({
-      titulo: input.title,
-      descripcion: input.description || null,
-      enlace: input.url,
-      imagen: input.image,
+      title: input.title,
+      description: input.description || null,
+      url: input.url,
+      image: input.image,
       thumbnail: input.thumbnail,
       favicon: input.favicon,
-      usuario_id: userId,
-      ...(publish ? { estado: "published" } : {}),
+      user_id: userId,
+      ...(publish ? { status: "published" } : {}),
     })
-    .select("id, estado")
+    .select("id, status")
     .single();
   if (error) throw error;
 
@@ -138,7 +138,7 @@ export async function createPost(userId: string, input: PostInput, { publish = f
     await supabase.from("posts").delete().eq("id", post.id);
     throw catErr;
   }
-  return post as { id: string; estado: PostStatus };
+  return post as { id: string; status: PostStatus };
 }
 
 /** Edita el post (sin categorías: ver updatePostCategories). Para un usuario normal la BD lo devuelve a revisión. */
@@ -147,18 +147,18 @@ export async function editPost(postId: string, input: Omit<PostInput, "categoryI
   const { data, error } = await supabase
     .from("posts")
     .update({
-      titulo: input.title,
-      descripcion: input.description || null,
-      enlace: input.url,
-      imagen: input.image,
+      title: input.title,
+      description: input.description || null,
+      url: input.url,
+      image: input.image,
       thumbnail: input.thumbnail,
       favicon: input.favicon,
     })
     .eq("id", postId)
-    .select("id, estado")
+    .select("id, status")
     .single();
   if (error) throw error;
-  return data as { id: string; estado: PostStatus };
+  return data as { id: string; status: PostStatus };
 }
 
 export async function updatePost(postId: string, fields: PostUpdate) {
@@ -199,7 +199,7 @@ export type AdminPost = {
 };
 
 const ADMIN_POST_FIELDS =
-  "id, titulo, descripcion, enlace, imagen, thumbnail, favicon, estado, rejection_reason, featured, click_count, created_at, published_at, usuario_id, post_categories(category_id)";
+  "id, title, description, url, image, thumbnail, favicon, status, rejection_reason, featured, click_count, created_at, published_at, user_id, post_categories(category_id)";
 
 /** Todos los posts (cualquier estado). Son unos cientos: se filtran en el cliente. */
 export async function getAllPostsForAdmin(): Promise<AdminPost[]> {
@@ -208,26 +208,26 @@ export async function getAllPostsForAdmin(): Promise<AdminPost[]> {
   if (error) throw error;
   return data.map((row) => ({
     id: row.id,
-    title: row.titulo,
-    description: row.descripcion ?? "",
-    url: row.enlace,
-    image: row.imagen,
+    title: row.title,
+    description: row.description ?? "",
+    url: row.url,
+    image: row.image,
     thumbnail: row.thumbnail,
     favicon: row.favicon,
-    status: row.estado as PostStatus,
+    status: row.status as PostStatus,
     rejectionReason: row.rejection_reason,
     featured: row.featured,
     clicks: row.click_count,
     createdAt: row.created_at,
     publishedAt: row.published_at,
-    userId: row.usuario_id,
+    userId: row.user_id,
     categoryIds: row.post_categories.map((pc) => pc.category_id),
   }));
 }
 
 /** El trigger registra quién y cuándo revisa, pone published_at y limpia el motivo si no es "rejected". */
 export async function setPostStatus(postId: string, status: PostStatus, reason?: string) {
-  await updatePost(postId, { estado: status, rejection_reason: status === "rejected" ? (reason ?? null) : null });
+  await updatePost(postId, { status: status, rejection_reason: status === "rejected" ? (reason ?? null) : null });
 }
 
 export async function setFeatured(postId: string, featured: boolean) {
@@ -298,7 +298,7 @@ function categoryError(error: { code?: string; message: string }) {
 }
 
 const toCategoryRow = (c: CategoryInput) => ({
-  nombre: c.name.trim(),
+  name: c.name.trim(),
   slug: c.slug,
   icon: c.icon,
   color: c.color,

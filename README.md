@@ -138,6 +138,24 @@ pnpm db:push         # Apply pending migrations to production (after the PR is m
 
 Never edit production from the SQL Editor: every change is a migration in a PR.
 
+#### Data model
+
+All names are in English (since the `contract` migration, phase 7):
+
+| Table | Columns |
+|---|---|
+| `posts` | `id`, `title`, `description`, `url`, `image`, `thumbnail`, `favicon`, `status` (`pending` · `published` · `rejected`), `user_id`, `featured`, `click_count`, `rejection_reason`, `reviewed_at`, `reviewed_by`, `published_at`, `created_at`, `updated_at`, `notified_at`, `url_key` (generated, unique: duplicate detection) |
+| `categories` | `id`, `name`, `slug`, `icon`, `color`, `description`, `sort_order` |
+| `post_categories` | `post_id`, `category_id` (max. 3 per post) |
+| `bookmarks` | `user_id`, `post_id`, `created_at` |
+| `profiles` | `id`, `is_admin`, `created_at` (read-only for clients) |
+
+The rules live in the database (RLS policies, triggers and `security definer` functions), and `pnpm db:test` checks them. The browser never decides what a user may do.
+
+#### Deploying a breaking migration (e.g. the phase 7 `contract`)
+
+The `contract` migration renames columns: the app deployed before it stops working until the new one is live. Merge the PR and run `pnpm db:push` right away, while Vercel builds; the gap is 1–2 minutes. If something goes wrong, `docs/rollback-contract.sql` is a ready-made reverse migration (copy it into a new migration; don't run it by hand).
+
 ### Edge Functions
 
 `fetch-metadata` (title, description, OG image and favicon of a link, used by `/submit`) lives in `supabase/functions/`. Its pure helpers (`_shared/`) are tested with Vitest.
@@ -156,6 +174,8 @@ Deploy (production, owner only): `pnpm exec supabase functions deploy fetch-meta
 
 #### `notify-admin` (email to the admin)
 
+> **Status:** in the repo but **not deployed** — the owner decided not to send emails for now. The app's call fails silently and submissions work normally. The steps below are for when it is enabled.
+
 When a user submits a post, or resubmits a rejected one, the app calls `notify-admin`, which emails the admin through [Resend](https://resend.com). It only sends if the caller owns the post, the post is pending and changed in the last 5 minutes, and no email was sent for it in the last 10 minutes. If it fails, the submission is not affected.
 
 Without `RESEND_API_KEY` (e.g. locally) nothing is sent: the email is printed in the function log (`docker logs supabase_edge_runtime_utools-react`).
@@ -173,6 +193,26 @@ Until a domain is verified in Resend, the default sender `onboarding@resend.dev`
 ### Checks
 
 `pnpm check` runs lint + unit tests + build. CI (`.github/workflows/ci.yml`) also rebuilds the database from the migrations and runs the database tests on every PR.
+
+### Performance budget
+
+```bash
+pnpm perf              # production build + measurement (needs `pnpm db:start`)
+pnpm perf --no-build   # measure the last build again
+pnpm perf --debug      # also list the slow events of each run
+```
+
+It serves a production build against the local Supabase (through a local proxy that gzips responses, like production does) and measures the home page in an emulated phone (412×823), with the CPU 4× slower and a 1.6 Mbps / 150 ms network. Each case runs 5 times and the median is reported. Budget:
+
+| Metric | Budget |
+|---|---|
+| Initial JS | ≤ 110 KB gzip |
+| LCP, cold | < 2.5 s |
+| LCP, cached | < 1.5 s |
+| CLS | < 0.05 |
+| Worst interaction (tab + typing) | < 100 ms |
+
+Keep anything not needed for the first view out of the initial bundle (`lazy()`), as is done with toasts, analytics, the custom cursor, the account menu and the list view.
 
 ## 👨‍💻 Author
 

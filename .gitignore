@@ -41,3 +41,4 @@ notas.txt
 *.DS_Store
 # Windows
 Thumbs.db!.env.example
+dist-perf

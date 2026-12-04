@@ -47,13 +47,13 @@ export default function AccountPage() {
     queryFn: async (): Promise<(MyPost & { thumbnail: string | null; favicon: string | null; fullImage: string | null })[]> =>
       (await getUserPosts(user.id)).map((row) => ({
         id: row.id,
-        title: row.titulo,
-        url: row.enlace,
-        image: row.thumbnail ?? row.imagen,
-        fullImage: row.imagen,
+        title: row.title,
+        url: row.url,
+        image: row.thumbnail ?? row.image,
+        fullImage: row.image,
         thumbnail: row.thumbnail,
         favicon: row.favicon,
-        status: row.estado as PostStatus,
+        status: row.status as PostStatus,
         rejectionReason: row.rejection_reason,
         createdAt: row.created_at,
         categoryIds: row.post_categories.flatMap((pc) => (pc.categories ? [pc.categories.id] : [])),

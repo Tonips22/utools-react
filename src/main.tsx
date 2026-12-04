@@ -4,7 +4,7 @@ import App from "@/app/App";
 import { initAuth } from "@/features/auth/authStore";
 import "@/styles/index.css";
 import "@fontsource/inder";
-import "@fontsource-variable/inter";
+import "@/styles/fonts.css";
 
 initAuth();
 

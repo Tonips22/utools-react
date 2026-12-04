@@ -1,17 +1,17 @@
-# Spec Delta
+# category-management Specification
 
 ## Purpose
 
 Permite al admin gestionar desde `/admin/categories` las categorías con las que se clasifica y filtra el catálogo, sin tocar la base de datos a mano.
 
-## ADDED Requirements
+## Requirements
 
 ### Requirement: Lista de categorías
-`/admin/categories` SHALL listar todas las categorías en el orden en que aparecen en el explorador. De cada una SHALL mostrar el icono, el color, el nombre, el slug, la descripción y cuántos posts tiene. Solo el admin SHALL poder abrirla.
+`/admin/categories` SHALL listar todas las categorías en su orden manual. De cada una SHALL mostrar el icono, el color, el nombre, el slug, la descripción y cuántos posts tiene. Solo el admin SHALL poder abrirla.
 
 #### Scenario: Abrir la sección
 - **WHEN** el admin abre `/admin/categories`
-- **THEN** ve las 17 categorías en el mismo orden que las pestañas del explorador, cada una con su número de posts
+- **THEN** ve las 17 categorías en su orden manual, cada una con su número de posts
 
 ### Requirement: Crear y editar categorías
 El admin SHALL poder crear una categoría y editar una existente: nombre (1–40 caracteres, único), slug (minúsculas, números y guiones, único; se propone a partir del nombre), color, icono elegido de una lista y descripción opcional (máximo 160). Una categoría nueva SHALL ir al final del orden.
@@ -25,11 +25,11 @@ El admin SHALL poder crear una categoría y editar una existente: nombre (1–40
 - **THEN** no se guarda y se indica qué campo está repetido
 
 ### Requirement: Reordenar categorías
-El admin SHALL poder cambiar el orden de las categorías arrastrándolas y también con controles de teclado (subir y bajar). El nuevo orden SHALL guardarse de una vez y SHALL ser el que usa el explorador.
+El admin SHALL poder cambiar el orden de las categorías arrastrándolas y también con controles de teclado (subir y bajar). El nuevo orden SHALL guardarse de una vez. Es el orden del selector de categorías al enviar un post y de las sugerencias de `#`; en las pestañas del explorador, que van por número de posts, SHALL usarse para desempatar.
 
 #### Scenario: Arrastrar
 - **WHEN** el admin arrastra "Learning" a la primera posición
-- **THEN** queda la primera en la lista y, al recargar el catálogo, es la primera pestaña tras "All"
+- **THEN** queda la primera en la lista y, al enviar un post, es la primera categoría del selector
 
 #### Scenario: Con el teclado
 - **WHEN** el admin enfoca "Icons" y pulsa el control de subir

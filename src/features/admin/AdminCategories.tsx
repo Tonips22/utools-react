@@ -88,7 +88,7 @@ export default function AdminCategories() {
     <>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <p className="text-sm text-white/60">
-          {categories.length} categories · drag them or use the arrows to change the order of the explorer tabs
+          {categories.length} categories · drag them or use the arrows to set their order (used in the submit form and to break ties in the explorer tabs, which go by number of posts)
         </p>
         <Button onClick={() => openForm(null)}>
           <Plus size={16} aria-hidden="true" /> New category

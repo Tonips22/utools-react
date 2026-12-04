@@ -82,11 +82,11 @@ async function rest(path: string, init: RequestInit = {}) {
 
 type PostRow = {
   id: string;
-  titulo: string;
-  enlace: string;
-  descripcion: string | null;
-  estado: string;
-  usuario_id: string | null;
+  title: string;
+  url: string;
+  description: string | null;
+  status: string;
+  user_id: string | null;
   updated_at: string;
   reviewed_at: string | null;
   notified_at: string | null;
@@ -118,11 +118,11 @@ async function sendEmail(email: { subject: string; html: string; text: string })
 
 async function notify(user: AuthUser, postId: string) {
   const [post] = (await rest(
-    `posts?id=eq.${postId}&select=id,titulo,enlace,descripcion,estado,usuario_id,updated_at,reviewed_at,notified_at`,
+    `posts?id=eq.${postId}&select=id,title,url,description,status,user_id,updated_at,reviewed_at,notified_at`,
   )) as PostRow[];
   if (!post) throw new HttpError(404, "not_found", "Post not found.");
-  if (post.usuario_id !== user.id) throw new HttpError(403, "forbidden", "That post isn't yours.");
-  if (post.estado !== "pending") return { sent: false, reason: "not_pending" };
+  if (post.user_id !== user.id) throw new HttpError(403, "forbidden", "That post isn't yours.");
+  if (post.status !== "pending") return { sent: false, reason: "not_pending" };
   if (Date.now() - Date.parse(post.updated_at) > RECENT_MS) return { sent: false, reason: "not_recent" };
 
   const [profile] = (await rest(`profiles?id=eq.${user.id}&select=is_admin`)) as { is_admin: boolean }[];
@@ -140,9 +140,9 @@ async function notify(user: AuthUser, postId: string) {
   try {
     await sendEmail(
       buildPendingPostEmail({
-        title: post.titulo,
-        url: post.enlace,
-        description: post.descripcion,
+        title: post.title,
+        url: post.url,
+        description: post.description,
         author: displayName(user),
         resubmitted: post.reviewed_at !== null, // ya lo revisó alguien: es un reenvío tras un rechazo
         appUrl: Deno.env.get("APP_URL") || "https://utools.tonygt.dev",

@@ -33,7 +33,7 @@
   - Invalidar el catálogo y su caché tras guardar.
 
   Verificar en el navegador que crear "Audio" la añade al final y aparece como pestaña en `/`.
-- [ ] 3.4 Añadir el reordenado: arrastrar (HTML5) y botones subir/bajar accesibles, guardando con `reorder_categories` y revirtiendo si falla. Verificar que mover "Learning" a la primera posición cambia el orden de las pestañas en `/`.
+- [x] 3.4 Añadir el reordenado: arrastrar (HTML5) y botones subir/bajar accesibles, guardando con `reorder_categories` y revirtiendo si falla. Verificar que mover "Learning" a la primera posición la deja primera y se guarda (las pestañas del explorador siguen yendo por número de posts; decisión del propietario).
 - [x] 3.5 Añadir el borrado con `ConfirmDialog`: si hay posts, se elige el destino de la reasignación y no se puede confirmar sin él. Verificar que borrar "Videos" reasignando a "Images" deja sus posts en "Images".
 
 ## 4. Usuarios y autores
@@ -77,5 +77,5 @@
 
 ## Workflow follow-up
 
-- Propietario: `pnpm db:push`, `supabase secrets set RESEND_API_KEY=… ADMIN_EMAIL=…` y `supabase functions deploy notify-admin`.
+- Propietario: `pnpm db:push`. El email queda desactivado por decisión del propietario (2026-12-04): `notify-admin` está en el repo pero sin secrets ni desplegar.
 - Archivar el cambio (`/opsx:archive`) cuando la PR esté aprobada o fusionada.

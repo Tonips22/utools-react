@@ -10,8 +10,8 @@ insert into auth.users (id, email) values
   ('33333333-3333-3333-3333-333333333333', 'bob@test.local');
 update public.profiles set is_admin = true where id = '11111111-1111-1111-1111-111111111111';
 
-insert into public.categories (id, nombre, slug) values (9001, 'TestCat', 'test-cat');
-insert into public.posts (id, titulo, enlace, estado, usuario_id) values
+insert into public.categories (id, name, slug) values (9001, 'TestCat', 'test-cat');
+insert into public.posts (id, title, url, status, user_id) values
   ('cccccccc-0000-0000-0000-000000000001', 'Alice published', 'https://alice-pub.test', 'published', '22222222-2222-2222-2222-222222222222'),
   ('cccccccc-0000-0000-0000-000000000002', 'Alice pending',   'https://alice-pen.test', 'pending',   '22222222-2222-2222-2222-222222222222'),
   ('cccccccc-0000-0000-0000-000000000003', 'Bob published',   'https://bob-pub.test',   'published', '33333333-3333-3333-3333-333333333333');
@@ -58,7 +58,7 @@ select pg_temp.login('22222222-2222-2222-2222-222222222222');
 select lives_ok($$ select public.delete_my_account() $$, 'un usuario puede borrar su cuenta');
 reset role;
 select is((select count(*)::int from auth.users where id = '22222222-2222-2222-2222-222222222222'), 0, 'el usuario ya no existe');
-select is((select count(*)::int from public.posts where usuario_id = '22222222-2222-2222-2222-222222222222'), 0,
+select is((select count(*)::int from public.posts where user_id = '22222222-2222-2222-2222-222222222222'), 0,
   'sus posts (también los publicados) se borran');
 select is((select count(*)::int from public.bookmarks
            where user_id = '22222222-2222-2222-2222-222222222222' or post_id = 'cccccccc-0000-0000-0000-000000000001'), 0,

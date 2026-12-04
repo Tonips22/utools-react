@@ -1,4 +1,4 @@
-import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigationType, useSearchParams } from "react-router";
 import Header from "@/layout/Header";
 import Footer from "@/layout/Footer";
@@ -6,9 +6,7 @@ import Skeleton from "@/ui/Skeleton";
 import SearchBar from "./SearchBar";
 import CategoryTabs from "./CategoryTabs";
 import PostCard from "./PostCard";
-import PostRow from "./PostRow";
 import ResultsToolbar from "./ResultsToolbar";
-import { EmptyState, ErrorState, NoSavedState } from "./EmptyState";
 import { useBookmarks } from "@/features/bookmarks/useBookmarks";
 import { useCatalog } from "./useCatalog";
 import { buildSearchIndex, DEFAULT_SORT, filterPosts, isSortKey, sortPosts, type SortKey } from "./filter";
@@ -16,8 +14,29 @@ import { parseHashQuery } from "./hashQuery";
 import { DEFAULT_VIEW, readStoredView, resolveView, storeView, type View } from "./view";
 import type { Category } from "./types";
 
+// Fuera del JS inicial: la vista de lista (la de por defecto es la cuadrícula) y los
+// estados vacío o de error, que casi nunca se ven en la primera visita.
+const PostRow = lazy(() => import("./PostRow"));
+const EmptyState = lazy(() => import("./EmptyState").then((m) => ({ default: m.EmptyState })));
+const ErrorState = lazy(() => import("./EmptyState").then((m) => ({ default: m.ErrorState })));
+const NoSavedState = lazy(() => import("./EmptyState").then((m) => ({ default: m.NoSavedState })));
+
 const PAGE_SIZE = 24;
-const EAGER_IMAGES = 4;
+
+/**
+ * Imágenes que se piden ya y con prioridad: solo la primera fila de la cuadrícula (mismos
+ * cortes que Results). En móvil, pedir más de una compite por la red con la que se ve (LCP).
+ */
+function firstRowSize() {
+  if (typeof window === "undefined") return 1;
+  const columns = [
+    ["(min-width: 1280px)", 4],
+    ["(min-width: 1024px)", 3],
+    ["(min-width: 640px)", 2],
+  ] as const;
+  return columns.find(([query]) => window.matchMedia(query).matches)?.[1] ?? 1;
+}
+const EAGER_IMAGES = firstRowSize();
 
 export default function ExplorerPage() {
   const { data, isPending, isError, refetch, isFetching } = useCatalog();
@@ -126,6 +145,10 @@ export default function ExplorerPage() {
       nextText === undefined ? update({ cat: category?.slug ?? null }) : setText(nextText, { cat: category?.slug ?? null }),
   };
 
+  const skeletons = (
+    <Results view={view}>{Array.from({ length: 8 }, (_, i) => <Skeleton key={i} variant={view === "list" ? "row" : "card"} />)}</Results>
+  );
+
   return (
     <>
       <title>Utools · Curated developer tools</title>
@@ -167,43 +190,45 @@ export default function ExplorerPage() {
           }
         />
 
-        {isPending || (onlySaved && bookmarks.loading) ? (
-          <Results view={view}>{Array.from({ length: 8 }, (_, i) => <Skeleton key={i} variant={view === "list" ? "row" : "card"} />)}</Results>
-        ) : isError && !data ? (
-          <ErrorState retrying={isFetching} onRetry={() => void refetch()} />
-        ) : onlySaved && bookmarks.saved.size === 0 ? (
-          <NoSavedState onShowAll={() => update({ saved: null })} />
-        ) : results.length === 0 ? (
-          <EmptyState
-            query={query}
-            category={selected}
-            onClearQuery={() => setText("")}
-            onClearCategory={() => update({ cat: null })}
-          />
-        ) : (
-          <Results view={view}>
-            {visible.map((post, i) =>
-              view === "list" ? (
-                <PostRow
-                  key={post.id}
-                  post={post}
-                  categoriesById={categoriesById}
-                  saved={bookmarks.saved.has(post.id)}
-                  onToggleSave={bookmarks.toggle}
-                />
-              ) : (
-                <PostCard
-                  key={post.id}
-                  post={post}
-                  categoriesById={categoriesById}
-                  eager={i < EAGER_IMAGES}
-                  saved={bookmarks.saved.has(post.id)}
-                  onToggleSave={bookmarks.toggle}
-                />
-              ),
-            )}
-          </Results>
-        )}
+        <Suspense fallback={skeletons}>
+          {isPending || (onlySaved && bookmarks.loading) ? (
+            skeletons
+          ) : isError && !data ? (
+            <ErrorState retrying={isFetching} onRetry={() => void refetch()} />
+          ) : onlySaved && bookmarks.saved.size === 0 ? (
+            <NoSavedState onShowAll={() => update({ saved: null })} />
+          ) : results.length === 0 ? (
+            <EmptyState
+              query={query}
+              category={selected}
+              onClearQuery={() => setText("")}
+              onClearCategory={() => update({ cat: null })}
+            />
+          ) : (
+            <Results view={view}>
+              {visible.map((post, i) =>
+                view === "list" ? (
+                  <PostRow
+                    key={post.id}
+                    post={post}
+                    categoriesById={categoriesById}
+                    saved={bookmarks.saved.has(post.id)}
+                    onToggleSave={bookmarks.toggle}
+                  />
+                ) : (
+                  <PostCard
+                    key={post.id}
+                    post={post}
+                    categoriesById={categoriesById}
+                    eager={i < EAGER_IMAGES}
+                    saved={bookmarks.saved.has(post.id)}
+                    onToggleSave={bookmarks.toggle}
+                  />
+                ),
+              )}
+            </Results>
+          )}
+        </Suspense>
         {hasMore && <div ref={sentinelRef} aria-hidden="true" />}
       </main>
 

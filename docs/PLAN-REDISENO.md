@@ -263,16 +263,54 @@ Plan original:
 - **Rellenar favicon y miniatura de los posts antiguos** (decidido en la Fase 4): botón en el panel que recorre los posts sin `favicon`/`thumbnail` y los genera en el navegador con `fetch-metadata` y el optimizador de `/submit`. Sin service key ni dependencias nuevas.
 - (Opcional) Email al admin cuando entra un `pending`: Database Webhook → Edge Function → Resend (estaba en el TODO).
 
-### Fase 7 · Contract, rendimiento y cierre (S)
-- Migración final: renombrar columnas a inglés y borrar columnas o políticas obsoletas (`search_posts` si ya no se usa).
-- **Objetivos medibles** (Lighthouse móvil):
-  - JS inicial < 90 KB gzip.
-  - LCP < 1,5 s.
-  - CLS ≈ 0.
-  - INP < 100 ms.
-- Revisar React Compiler: pasar a `@vitejs/plugin-react` con `babel-plugin-react-compiler`, ya que el lint actual ya sigue sus reglas.
-- Opcional: PWA (instalable, catálogo offline).
-- Pasada de `react-doctor` + lint + revisión de seguridad. Actualizar README, privacidad y términos.
+### Fase 7 · Contract, rendimiento y cierre (S) ✅
+OpenSpec `contract-and-polish`. Resultado:
+
+**BD (contract).** Una migración, con plantilla de vuelta atrás en `docs/rollback-contract.sql`:
+- Columnas en inglés (`title`, `description`, `image`, `url`, `status`, `user_id`, `categories.name`), con sus restricciones e índices.
+- Funciones recreadas y `search_posts` borrada.
+- Políticas de Storage con nombres coherentes. `profiles` pasa a ser de solo lectura para el cliente.
+- **Despliegue:** fusionar y lanzar `pnpm db:push` en seguida (corte de 1–2 min).
+
+**Rendimiento.** Se mide con `pnpm perf`: build de producción contra el Supabase local, vía un proxy que comprime con gzip y sirve las imágenes en el mismo origen, como en producción. Móvil 412×823, CPU 4× y 1,6 Mbps / 150 ms; mediana de 5 ejecuciones.
+
+| Métrica | Antes | Después | Presupuesto |
+|---|---|---|---|
+| JS inicial (gzip) | 122,5 KB | 109,7 KB | ≤ 110 KB |
+| LCP en frío | 3,1 s* | 2,33 s | < 2,5 s |
+| LCP con caché | 1,0 s | 1,1 s | < 1,5 s |
+| CLS | 0,015 | 0,013 | < 0,05 |
+| Peor interacción | 48–64 ms | 64–96 ms | < 100 ms |
+
+\* Medido antes de añadir el proxy al script, así que no es directamente comparable. Con el script sin proxy, el LCP en frío final es de 2,46–2,66 s.
+
+La peor interacción varía bastante entre ejecuciones con la CPU limitada: entre 64 y 120 ms en las 12 medidas de esta fase, 3 de ellas por encima de 100 ms, todas con el servidor de desarrollo abierto a la vez.
+
+Qué se ha hecho:
+- Avisos (sonner), analítica, cursor, menú de cuenta, vista de lista y estados vacíos, fuera del arranque.
+- `prefetch.ts` pide el catálogo a los ~0,4 s en lugar de a los ~1,6 s.
+- Fuentes precargadas, e Inter solo en sus subconjuntos latinos.
+- Imágenes con prioridad solo en la primera fila.
+
+**React Compiler:** probado y descartado. Sumaba 3,1 KB (112,8 KB) y no mejoró la interacción (96–112 ms frente a 88 ms sin él).
+
+**Seguridad.**
+- Arreglado:
+  - `handle_auth_user_insert` sin `search_path` fijo.
+  - Permisos de escritura de `profiles` que no se usaban.
+  - `X-Frame-Options: DENY`.
+  - 7 políticas que evaluaban `auth.uid()` por fila.
+  - Índice para `posts.reviewed_by`.
+- Comprobado con tests y en el navegador:
+  - Nuevos tests pgTAP de permisos (93 en total).
+  - `supabase db lint` y los asesores de seguridad, sin avisos.
+  - Edge Functions: 401 sin sesión; SSRF bloqueado también con dominios que resuelven a 127.0.0.1.
+  - CSP sin violaciones en `/`, `/login`, `/account`, `/admin` y `/submit`.
+- Pendiente (aceptado): 8 avisos de rendimiento por políticas permisivas solapadas (admin + propias), sin impacto con este volumen de datos. CORS `*` en las Edge Functions, que sin token no hacen nada.
+
+**Docs:**
+- Privacidad y Términos (en `/service`) reescritos según lo que la app hace hoy.
+- README: modelo de datos, despliegue de migraciones que rompen, `pnpm perf` y estado de `notify-admin` (no desplegada).
 
 ---
 

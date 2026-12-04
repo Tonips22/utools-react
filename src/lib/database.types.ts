@@ -45,14 +45,14 @@ isOneToOne: false
                   ]
                 },"categories": {
                   Row: {
-                    "color": string | null,"description": string | null,"icon": string | null,"id": number,"nombre": string,"slug": string,"sort_order": number
+                    "color": string | null,"description": string | null,"icon": string | null,"id": number,"name": string,"slug": string,"sort_order": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "color"?: string | null,"description"?: string | null,"icon"?: string | null,"id"?: number,"nombre": string,"slug": string,"sort_order"?: number
+                    "color"?: string | null,"description"?: string | null,"icon"?: string | null,"id"?: number,"name": string,"slug": string,"sort_order"?: number
                   }
                   Update: {
-                    "color"?: string | null,"description"?: string | null,"icon"?: string | null,"id"?: number,"nombre"?: string,"slug"?: string,"sort_order"?: number
+                    "color"?: string | null,"description"?: string | null,"icon"?: string | null,"id"?: number,"name"?: string,"slug"?: string,"sort_order"?: number
                   }
                   Relationships: [
                     
@@ -85,14 +85,14 @@ isOneToOne: false
                   ]
                 },"posts": {
                   Row: {
-                    "click_count": number,"created_at": string,"descripcion": string | null,"enlace": string,"estado": string,"favicon": string | null,"featured": boolean,"id": string,"imagen": string | null,"notified_at": string | null,"published_at": string | null,"rejection_reason": string | null,"reviewed_at": string | null,"reviewed_by": string | null,"thumbnail": string | null,"titulo": string,"updated_at": string,"url_key": string | null,"usuario_id": string | null
+                    "click_count": number,"created_at": string,"description": string | null,"favicon": string | null,"featured": boolean,"id": string,"image": string | null,"notified_at": string | null,"published_at": string | null,"rejection_reason": string | null,"reviewed_at": string | null,"reviewed_by": string | null,"status": string,"thumbnail": string | null,"title": string,"updated_at": string,"url": string,"url_key": string | null,"user_id": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "click_count"?: number,"created_at"?: string,"descripcion"?: string | null,"enlace": string,"estado"?: string,"favicon"?: string | null,"featured"?: boolean,"id"?: string,"imagen"?: string | null,"notified_at"?: string | null,"published_at"?: string | null,"rejection_reason"?: string | null,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"thumbnail"?: string | null,"titulo": string,"updated_at"?: string,"url_key"?: never,"usuario_id"?: string | null
+                    "click_count"?: number,"created_at"?: string,"description"?: string | null,"favicon"?: string | null,"featured"?: boolean,"id"?: string,"image"?: string | null,"notified_at"?: string | null,"published_at"?: string | null,"rejection_reason"?: string | null,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"status"?: string,"thumbnail"?: string | null,"title": string,"updated_at"?: string,"url": string,"url_key"?: never,"user_id"?: string | null
                   }
                   Update: {
-                    "click_count"?: number,"created_at"?: string,"descripcion"?: string | null,"enlace"?: string,"estado"?: string,"favicon"?: string | null,"featured"?: boolean,"id"?: string,"imagen"?: string | null,"notified_at"?: string | null,"published_at"?: string | null,"rejection_reason"?: string | null,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"thumbnail"?: string | null,"titulo"?: string,"updated_at"?: string,"url_key"?: never,"usuario_id"?: string | null
+                    "click_count"?: number,"created_at"?: string,"description"?: string | null,"favicon"?: string | null,"featured"?: boolean,"id"?: string,"image"?: string | null,"notified_at"?: string | null,"published_at"?: string | null,"rejection_reason"?: string | null,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"status"?: string,"thumbnail"?: string | null,"title"?: string,"updated_at"?: string,"url"?: string,"url_key"?: never,"user_id"?: string | null
                   }
                   Relationships: [
                     
@@ -145,34 +145,6 @@ isOneToOne: false
 "require_admin":
 { Args: Record<PropertyKey, never>; Returns: undefined
                            },
-"search_posts":
-{ Args: { "p_categories"?: (string)[],"p_term"?: string }; Returns: {
-              "click_count": number,
-"created_at": string,
-"descripcion": string | null,
-"enlace": string,
-"estado": string,
-"favicon": string | null,
-"featured": boolean,
-"id": string,
-"imagen": string | null,
-"notified_at": string | null,
-"published_at": string | null,
-"rejection_reason": string | null,
-"reviewed_at": string | null,
-"reviewed_by": string | null,
-"thumbnail": string | null,
-"titulo": string,
-"updated_at": string,
-"url_key": string | null,
-"usuario_id": string | null
-            }[]
-                          SetofOptions: {
-        from: "*"
-        to: "posts"
-        isOneToOne: false
-        isSetofReturn: true
-      } },
 "set_user_admin":
 { Args: { "p_admin": boolean,"p_user": string }; Returns: undefined
                            },

@@ -1,7 +1,7 @@
 -- Reglas del modelo de datos v2 (Fase 1). Se ejecuta con `pnpm db:test`.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(22);
+select plan(33);
 
 -- ── Datos ────────────────────────────────────────────────────────────
 insert into auth.users (id, email) values
@@ -10,7 +10,7 @@ insert into auth.users (id, email) values
   ('33333333-3333-3333-3333-333333333333', 'bob@test.local');
 update public.profiles set is_admin = true where id = '11111111-1111-1111-1111-111111111111';
 
-insert into public.posts (id, titulo, enlace, estado, usuario_id) values
+insert into public.posts (id, title, url, status, user_id) values
   ('bbbbbbbb-0000-0000-0000-000000000001', 'Published', 'https://published.test/', 'published', '22222222-2222-2222-2222-222222222222'),
   ('bbbbbbbb-0000-0000-0000-000000000002', 'Pending',   'https://pending.test',    'pending',   '22222222-2222-2222-2222-222222222222');
 
@@ -21,11 +21,11 @@ $$;
 
 -- ── Campos de moderación protegidos ──────────────────────────────────
 select pg_temp.login('22222222-2222-2222-2222-222222222222');
-insert into public.posts (id, titulo, enlace, usuario_id, click_count, featured, rejection_reason)
+insert into public.posts (id, title, url, user_id, click_count, featured, rejection_reason)
 values ('bbbbbbbb-0000-0000-0000-000000000003', '  Spaced title  ', 'https://new.test', '22222222-2222-2222-2222-222222222222', 999, true, 'x');
 reset role;
 select results_eq(
-  $$ select titulo, click_count, featured, rejection_reason from public.posts where id = 'bbbbbbbb-0000-0000-0000-000000000003' $$,
+  $$ select title, click_count, featured, rejection_reason from public.posts where id = 'bbbbbbbb-0000-0000-0000-000000000003' $$,
   $$ values ('Spaced title'::text, 0, false, null::text) $$,
   'al crear, el usuario no puede fijar clics, destacado ni motivo; el título se recorta');
 
@@ -39,7 +39,7 @@ select results_eq(
 
 -- ── Clics ────────────────────────────────────────────────────────────
 -- (la edición anterior de alice lo devolvió a revisión: se vuelve a publicar)
-update public.posts set estado = 'published' where id = 'bbbbbbbb-0000-0000-0000-000000000001';
+update public.posts set status = 'published' where id = 'bbbbbbbb-0000-0000-0000-000000000001';
 update public.posts set updated_at = '2020-01-01' where id = 'bbbbbbbb-0000-0000-0000-000000000001';
 set local role anon;
 select public.register_click('bbbbbbbb-0000-0000-0000-000000000001');
@@ -65,7 +65,7 @@ select is(
         'wwwexample.com', 'sub.www.example.com', 'example.com/path'],
   'url_key normaliza igual que urlKey() en TS');
 select throws_ok(
-  $$ insert into public.posts (titulo, enlace, usuario_id) values ('Dup', 'http://www.Published.test', '33333333-3333-3333-3333-333333333333') $$,
+  $$ insert into public.posts (title, url, user_id) values ('Dup', 'http://www.Published.test', '33333333-3333-3333-3333-333333333333') $$,
   '23505', null, 'no se puede repetir una URL (ignora protocolo, www, mayúsculas y barra final)');
 
 -- ── Categorías ───────────────────────────────────────────────────────
@@ -83,44 +83,44 @@ select throws_ok(
 
 -- ── Límite de pendientes ─────────────────────────────────────────────
 -- alice ya tiene 2 pendientes ('Pending' y 'Spaced title'): puede crear 3 más
-insert into public.posts (titulo, enlace, usuario_id)
+insert into public.posts (title, url, user_id)
   select 'Bulk ' || i, 'https://bulk' || i || '.test', '22222222-2222-2222-2222-222222222222' from generate_series(1, 3) i;
 select throws_ok(
-  $$ insert into public.posts (titulo, enlace, usuario_id) values ('Sixth', 'https://sixth.test', '22222222-2222-2222-2222-222222222222') $$,
+  $$ insert into public.posts (title, url, user_id) values ('Sixth', 'https://sixth.test', '22222222-2222-2222-2222-222222222222') $$,
   '23514', null, 'máximo 5 posts pendientes por usuario');
 
 -- ── Moderación (admin) ───────────────────────────────────────────────
 reset role;
 select pg_temp.login('11111111-1111-1111-1111-111111111111');
-update public.posts set estado = 'rejected', rejection_reason = 'Broken link' where id = 'bbbbbbbb-0000-0000-0000-000000000002';
+update public.posts set status = 'rejected', rejection_reason = 'Broken link' where id = 'bbbbbbbb-0000-0000-0000-000000000002';
 reset role;
 select results_eq(
-  $$ select estado, rejection_reason, reviewed_by from public.posts where id = 'bbbbbbbb-0000-0000-0000-000000000002' $$,
+  $$ select status, rejection_reason, reviewed_by from public.posts where id = 'bbbbbbbb-0000-0000-0000-000000000002' $$,
   $$ values ('rejected'::text, 'Broken link'::text, '11111111-1111-1111-1111-111111111111'::uuid) $$,
   'el admin rechaza con motivo y queda registrado quién revisó');
 
 -- El autor corrige el post rechazado: vuelve a pendiente y conserva el motivo
 select pg_temp.login('22222222-2222-2222-2222-222222222222');
-update public.posts set enlace = 'https://pending-fixed.test' where id = 'bbbbbbbb-0000-0000-0000-000000000002';
+update public.posts set url = 'https://pending-fixed.test' where id = 'bbbbbbbb-0000-0000-0000-000000000002';
 reset role;
 select results_eq(
-  $$ select estado, rejection_reason from public.posts where id = 'bbbbbbbb-0000-0000-0000-000000000002' $$,
+  $$ select status, rejection_reason from public.posts where id = 'bbbbbbbb-0000-0000-0000-000000000002' $$,
   $$ values ('pending'::text, 'Broken link'::text) $$,
   'al editar un rechazado vuelve a revisión y el autor sigue viendo el motivo');
 
 select pg_temp.login('11111111-1111-1111-1111-111111111111');
-update public.posts set estado = 'published', featured = true where id = 'bbbbbbbb-0000-0000-0000-000000000002';
+update public.posts set status = 'published', featured = true where id = 'bbbbbbbb-0000-0000-0000-000000000002';
 reset role;
 select results_eq(
-  $$ select estado, rejection_reason, featured, published_at is not null from public.posts where id = 'bbbbbbbb-0000-0000-0000-000000000002' $$,
+  $$ select status, rejection_reason, featured, published_at is not null from public.posts where id = 'bbbbbbbb-0000-0000-0000-000000000002' $$,
   $$ values ('published'::text, null::text, true, true) $$,
   'al publicar se borra el motivo, se fija published_at y el admin puede destacar');
 
 select pg_temp.login('11111111-1111-1111-1111-111111111111');
-insert into public.posts (id, titulo, enlace, estado, usuario_id)
+insert into public.posts (id, title, url, status, user_id)
 values ('bbbbbbbb-0000-0000-0000-000000000009', 'Admin post', 'https://admin.test', 'published', '11111111-1111-1111-1111-111111111111');
 reset role;
-select is((select estado from public.posts where id = 'bbbbbbbb-0000-0000-0000-000000000009'), 'published',
+select is((select status from public.posts where id = 'bbbbbbbb-0000-0000-0000-000000000009'), 'published',
   'el admin publica directamente');
 
 -- ── Favoritos ────────────────────────────────────────────────────────
@@ -147,6 +147,21 @@ reset role;
 
 -- ── Categorías: datos de la migración ────────────────────────────────
 select is((select count(*)::int from public.categories where slug is not null), 17, 'hay 17 categorías con slug');
+
+-- ── Contract (Fase 7): nombres en inglés y sin objetos obsoletos ─────
+select has_column('public', 'posts', c, 'posts.' || c || ' existe')
+  from unnest(array['title', 'description', 'image', 'url', 'status', 'user_id']) c;
+select has_column('public', 'categories', 'name', 'categories.name existe');
+select hasnt_column('public', 'posts', 'titulo', 'posts.titulo ya no existe');
+select hasnt_column('public', 'categories', 'nombre', 'categories.nombre ya no existe');
+select hasnt_function('public', 'search_posts', 'search_posts ya no existe');
+-- Ningún objeto del esquema conserva nombres en español
+select is(
+  (select count(*)::int from pg_constraint c join pg_namespace n on n.oid = c.connamespace
+    where n.nspname = 'public' and c.conname ~ '(titulo|descripcion|imagen|enlace|estado|usuario_id|nombre)')
+  + (select count(*)::int from pg_indexes where schemaname = 'public'
+    and indexname ~ '(titulo|descripcion|imagen|enlace|estado|usuario_id|nombre)'),
+  0, 'restricciones e índices sin nombres en español');
 
 select * from finish();
 rollback;
