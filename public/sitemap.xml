@@ -4,12 +4,12 @@
   
   <!-- Homepage - Highest priority -->
   <url>
-    <loc>https://utools.tonygt.dev/</loc>
+    <loc>https://utools.tonigt.dev/</loc>
     <lastmod>2026-12-01</lastmod>
     <changefreq>daily</changefreq>
     <priority>1.0</priority>
     <image:image>
-      <image:loc>https://utools.tonygt.dev/wallpaper.webp</image:loc>
+      <image:loc>https://utools.tonigt.dev/wallpaper.webp</image:loc>
       <image:title>Utools - Developer Tools Platform</image:title>
       <image:caption>Curated platform for developer tools and resources</image:caption>
     </image:image>
@@ -17,7 +17,7 @@
   
   <!-- Login page -->
   <url>
-    <loc>https://utools.tonygt.dev/login</loc>
+    <loc>https://utools.tonigt.dev/login</loc>
     <lastmod>2026-12-01</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
@@ -25,7 +25,7 @@
   
   <!-- Privacy Policy -->
   <url>
-    <loc>https://utools.tonygt.dev/privacy</loc>
+    <loc>https://utools.tonigt.dev/privacy</loc>
     <lastmod>2026-12-01</lastmod>
     <changefreq>yearly</changefreq>
     <priority>0.4</priority>
@@ -33,7 +33,7 @@
   
   <!-- Terms of Service -->
   <url>
-    <loc>https://utools.tonygt.dev/service</loc>
+    <loc>https://utools.tonigt.dev/service</loc>
     <lastmod>2026-12-01</lastmod>
     <changefreq>yearly</changefreq>
     <priority>0.4</priority>

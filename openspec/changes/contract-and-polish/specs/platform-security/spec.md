@@ -65,5 +65,5 @@ Todas las respuestas de la web SHALL incluir:
 - Bloqueo de iframes ajenos.
 
 #### Scenario: Cabeceras en producción
-- **WHEN** se pide `https://utools.tonygt.dev/` y `/admin`
+- **WHEN** se pide `https://utools.tonigt.dev/` y `/admin`
 - **THEN** ambas respuestas llevan esas cabeceras y la consola no muestra violaciones de CSP en el uso normal

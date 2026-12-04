@@ -1,5 +1,5 @@
 # Robots.txt for Utools - Developer Tools Platform
-# https://utools.tonygt.dev/
+# https://utools.tonigt.dev/
 
 User-agent: *
 Allow: /
@@ -31,5 +31,5 @@ Allow: *.svg
 Allow: *.ico
 
 # Sitemap location
-Sitemap: https://utools.tonygt.dev/sitemap.xml
+Sitemap: https://utools.tonigt.dev/sitemap.xml
 

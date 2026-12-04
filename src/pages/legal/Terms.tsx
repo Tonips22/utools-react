@@ -9,7 +9,7 @@ export default function Terms() {
             <h1 className="font-primary text-7xl" id="header">Terms of Service</h1>
             <p className="text-sm text-white/60">Last updated: December 4, 2026</p>
 
-            <p>Welcome to Utools! By accessing and using our platform at <a className="text-pink" href="https://utools.tonygt.dev/">https://utools.tonygt.dev</a>, you agree to be bound by these Terms of Service. Please read them carefully.</p>
+            <p>Welcome to Utools! By accessing and using our platform at <a className="text-pink" href="https://utools.tonigt.dev/">https://utools.tonigt.dev</a>, you agree to be bound by these Terms of Service. Please read them carefully.</p>
 
             <section className="flex flex-col gap-4">
                 <h2 className="text-2xl">1. Service Description</h2>
@@ -268,7 +268,7 @@ export default function Terms() {
                 <p>Questions about these Terms of Service? Contact us:</p>
                 <ul className="list-disc list-inside pl-4 marker:text-pink">
                     <li>Email: <a className="text-pink" href="mailto:tonnigt22@gmail.com">tonnigt22@gmail.com</a></li>
-                    <li>Website: <a className="text-pink" href="https://utools.tonygt.dev/">https://utools.tonygt.dev/</a></li>
+                    <li>Website: <a className="text-pink" href="https://utools.tonigt.dev/">https://utools.tonigt.dev/</a></li>
                 </ul>
             </section>
 

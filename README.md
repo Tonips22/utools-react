@@ -126,6 +126,24 @@ pnpm dev:remote      # App against production (uses .env)
 
 Local users (only shown on the login page with the local database): `admin@utools.local` and `user@utools.local`, password `password123`. Supabase Studio: http://127.0.0.1:55323 (Mailpit: http://127.0.0.1:55324)
 
+### Pausing and resuming the local environment
+
+The local stack takes several GB (Docker images). When the project is idle it can be removed completely: everything is rebuilt from the repo (migrations + `supabase/seed.sql`), and production is never touched.
+
+```bash
+# Pause (frees the space)
+pnpm exec playwright uninstall --all  # browsers used by `pnpm perf` (~750 MB)
+pnpm exec supabase stop --no-backup   # utools containers and local data
+docker image prune -a                 # Docker images not used by any container (other projects re-download theirs)
+rm -rf node_modules dist dist-perf
+
+# Resume
+pnpm install
+pnpm db:start                         # downloads the Supabase images again (~9 GB), applies migrations + seed
+pnpm exec playwright install chromium # only if you need `pnpm perf`
+pnpm dev
+```
+
 ### Database changes
 
 ```bash
@@ -184,11 +202,11 @@ Production setup (owner only):
 
 ```bash
 pnpm exec supabase secrets set RESEND_API_KEY=re_xxx ADMIN_EMAIL=you@example.com
-# Optional: EMAIL_FROM="Utools <utools@tonygt.dev>" (needs a verified domain) and APP_URL (default https://utools.tonygt.dev)
+# Optional: EMAIL_FROM="Utools <utools@tonigt.dev>" (needs a verified domain) and APP_URL (default https://utools.tonigt.dev)
 pnpm exec supabase functions deploy notify-admin
 ```
 
-Until a domain is verified in Resend, the default sender `onboarding@resend.dev` can only deliver to the address of your own Resend account, so `ADMIN_EMAIL` must be that address. To send from `tonygt.dev`, add the domain in Resend → Domains, create the DNS records it shows and then set `EMAIL_FROM`.
+Until a domain is verified in Resend, the default sender `onboarding@resend.dev` can only deliver to the address of your own Resend account, so `ADMIN_EMAIL` must be that address. To send from `tonigt.dev`, add the domain in Resend → Domains, create the DNS records it shows and then set `EMAIL_FROM`.
 
 ### Checks
 

@@ -5,9 +5,9 @@ context: |
   All artifacts must be written in es.
   Keep OpenSpec structural headings and SHALL/MUST keywords in English.
 
-  Proyecto: Utools (utools.tonygt.dev), directorio personal de enlaces/recursos
+  Proyecto: Utools (utools.tonigt.dev), directorio personal de enlaces/recursos
   para desarrolladores y diseñadores. Prioridades: rapidez, simplicidad y UX.
-  Pertenece a la familia de tonygt.dev (portfolio): misma identidad visual
+  Pertenece a la familia de tonigt.dev (portfolio): misma identidad visual
   (fondo oscuro con gradientes y grano/ruido animado).
 
   Stack: React 19 + React Router 8, Vite 8 (Rolldown), Tailwind CSS 4 (@theme),

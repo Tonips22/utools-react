@@ -1,6 +1,6 @@
 # Utools 4.0 · Auditoría y plan de rediseño
 
-> Fecha: 2026-12-01 · Dominio objetivo: `utools.tonygt.dev`
+> Fecha: 2026-12-01 · Dominio objetivo: `utools.tonigt.dev`
 > Concepto: **un directorio personal de enlaces, ultrarrápido y sin adornos.** Buscar → filtrar → abrir. Todo lo demás (login, aportar, moderar) es secundario y debe estorbar lo mínimo.
 
 ---
@@ -67,7 +67,7 @@ Problemas de calidad de datos detectados:
 | `public/_redirects` es de Netlify (no sirve en Vercel); `vercel.json` usa la sintaxis antigua `routes`. | Bajo |
 
 ### 1.6 SEO / dominio
-Canonical, Open Graph, `sitemap.xml`, `robots.txt`, JSON-LD y README apuntan a `utools-agt.vercel.app`. Hay que moverlos a `utools.tonygt.dev`.
+Canonical, Open Graph, `sitemap.xml`, `robots.txt`, JSON-LD y README apuntan a `utools-agt.vercel.app`. Hay que moverlos a `utools.tonigt.dev`.
 
 ---
 
@@ -126,12 +126,12 @@ Se eliminan: landing de marketing, `/search` (redirige a `/`), `/dashboard/*` (r
 > Rama de trabajo larga `redesign` con previews de Vercel; cada fase en un PR a esa rama.
 
 ### Fase 0 · Cimientos (S) ✅
-**0.1 Dominio `utools.tonygt.dev`**
-1. Vercel → Project → Domains → añadir `utools.tonygt.dev`.
-2. En el DNS de `tonygt.dev`: `CNAME utools → cname.vercel-dns.com`.
+**0.1 Dominio `utools.tonigt.dev`**
+1. Vercel → Project → Domains → añadir `utools.tonigt.dev`.
+2. En el DNS de `tonigt.dev`: `CNAME utools → cname.vercel-dns.com`.
 3. En Vercel, `utools-agt.vercel.app` → redirección 308 al nuevo dominio.
-4. Supabase → Auth → URL Configuration: *Site URL* `https://utools.tonygt.dev` y añadir `https://utools.tonygt.dev/**` a *Redirect URLs* (mantener localhost y previews de Vercel).
-5. Google Cloud (pantalla de consentimiento OAuth): dominio autorizado `tonygt.dev`, homepage y URLs de privacidad/términos nuevas. GitHub y Twitch: actualizar *Homepage URL* (el callback sigue siendo el de Supabase, no cambia).
+4. Supabase → Auth → URL Configuration: *Site URL* `https://utools.tonigt.dev` y añadir `https://utools.tonigt.dev/**` a *Redirect URLs* (mantener localhost y previews de Vercel).
+5. Google Cloud (pantalla de consentimiento OAuth): dominio autorizado `tonigt.dev`, homepage y URLs de privacidad/términos nuevas. GitHub y Twitch: actualizar *Homepage URL* (el callback sigue siendo el de Supabase, no cambia).
 6. Actualizar canonical, OG, sitemap, robots, JSON-LD (quitando el rating falso) y README.
 
 **0.2 Flujo de base de datos con Supabase CLI**
@@ -175,7 +175,7 @@ Migración `20261201200729_data_model_v2.sql`, aditiva y compatible con el front
 
 ### Fase 3 · Rediseño del explorador (L) ✅
 Hecha con OpenSpec (archivado en `openspec/changes/archive/2026-12-02-explorer-redesign/`; specs vivas en `openspec/specs/`) (propuesta, specs `catalog-explorer` y `visual-identity`, diseño y tareas). Variantes elegidas en un laboratorio temporal (`/lab`, ya borrado):
-- Fondo de tonygt.dev: gradientes + grano SVG animado (opacidad 0.35), en capas fijas que no repintan al hacer scroll.
+- Fondo de tonigt.dev: gradientes + grano SVG animado (opacidad 0.35), en capas fijas que no repintan al hacer scroll.
 - Primera vista tipo buscador, de altura fija (sin saltos al filtrar). Sin logo ni header fijo: "Star on GitHub" y "Sign in" arriba a la derecha, que se van con el scroll. Categorías en pestañas tipo Google + "More" y escribiendo `#categoria`.
 - Tarjetas "holo" en cuadrícula y filas tipo Google en lista (`?view=`, recordada en el navegador).
 - Botones `primary/success/danger/neutral` (mismo hover con halo) y `hover-soft` para el resto.
@@ -186,7 +186,7 @@ Hecha con OpenSpec (archivado en `openspec/changes/archive/2026-12-02-explorer-r
   - Barra y anillo centrados en la punta en inputs y filtros.
   - Ráfaga blanca al hacer clic.
 - El texto del buscador vive en estado local (los cambios de URL de React Router van en transición y perdían letras al escribir rápido).
-- Selector de orden propio y favicon nuevo (foto de tonygt.dev con aro degradado de Utools).
+- Selector de orden propio y favicon nuevo (foto de tonigt.dev con aro degradado de Utools).
 - JS inicial ≈ 122 KB gzip (+7 KB). Revisar en la Fase 7.
 
 Plan original:

@@ -7,7 +7,7 @@ const base = {
   description: "Make images smaller.",
   author: "Ana",
   resubmitted: false,
-  appUrl: "https://utools.tonygt.dev/",
+  appUrl: "https://utools.tonigt.dev/",
 };
 
 describe("buildPendingPostEmail", () => {
@@ -15,9 +15,9 @@ describe("buildPendingPostEmail", () => {
     const { subject, text, html } = buildPendingPostEmail(base);
     expect(subject).toBe("New post to review: Squoosh (squoosh.app)");
     expect(text).toContain("Ana submitted a post on Utools.");
-    expect(text).toContain("Review it: https://utools.tonygt.dev/admin");
+    expect(text).toContain("Review it: https://utools.tonigt.dev/admin");
     expect(html).toContain("Make images smaller.");
-    expect(html).toContain('href="https://utools.tonygt.dev/admin"');
+    expect(html).toContain('href="https://utools.tonigt.dev/admin"');
   });
 
   it("indica si es un reenvío", () => {

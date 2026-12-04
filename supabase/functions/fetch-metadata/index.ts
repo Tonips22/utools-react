@@ -13,7 +13,7 @@ const MAX_REDIRECTS = 3;
 const TIMEOUT_MS = 5000;
 const MAX_HTML_BYTES = 1024 * 1024;
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
-const USER_AGENT = "Mozilla/5.0 (compatible; UtoolsBot/1.0; +https://utools.tonygt.dev)";
+const USER_AGENT = "Mozilla/5.0 (compatible; UtoolsBot/1.0; +https://utools.tonigt.dev)";
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",

@@ -50,7 +50,7 @@
     color: var(--white);
   }
 
-  /* — Fondo "tonygt.dev": gradientes arriba + grano animado —
+  /* — Fondo "tonigt.dev": gradientes arriba + grano animado —
      Capas fijas propias (no background-attachment: fixed, que repinta en cada scroll). */
   body::before,
   body::after {
@@ -68,7 +68,7 @@
       radial-gradient(ellipse 110% 50% at 80% 30%, rgba(255, 215, 0, 0.08), transparent 40%);
   }
   /* Grano: textura generada con SVG (sin petición) que se desplaza a saltos,
-     como en tonygt.dev. Capa ~1,4× la pantalla y solo anima transform. */
+     como en tonigt.dev. Capa ~1,4× la pantalla y solo anima transform. */
   body::after {
     inset: -10%;
     background-image: var(--noise);

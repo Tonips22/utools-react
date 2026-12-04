@@ -14,7 +14,7 @@ export default function Privacy() {
             <h1 className="font-primary text-8xl" id="header">Privacy Policy</h1>
             <p className="text-sm text-white/60">Last updated: December 4, 2026</p>
 
-            <p>Utools (<a className="text-pink" href="https://utools.tonygt.dev/">utools.tonygt.dev</a>) is a personal project: a curated directory of tools for developers and designers. This policy explains what data the app handles, why, and how you can remove it. You can browse Utools without an account; we only store personal data if you sign in.</p>
+            <p>Utools (<a className="text-pink" href="https://utools.tonigt.dev/">utools.tonigt.dev</a>) is a personal project: a curated directory of tools for developers and designers. This policy explains what data the app handles, why, and how you can remove it. You can browse Utools without an account; we only store personal data if you sign in.</p>
 
             <section className="flex flex-col gap-4">
                 <h2 className="text-2xl">1. Data We Store</h2>
@@ -116,7 +116,7 @@ export default function Privacy() {
                 <h2 className="text-2xl">8. Contact</h2>
                 <ul className={list}>
                     <li>Email: <a className="text-pink" href="mailto:tonnigt22@gmail.com">tonnigt22@gmail.com</a></li>
-                    <li>Website: <a className="text-pink" href="https://utools.tonygt.dev/">https://utools.tonygt.dev/</a></li>
+                    <li>Website: <a className="text-pink" href="https://utools.tonigt.dev/">https://utools.tonigt.dev/</a></li>
                 </ul>
             </section>
         </main>

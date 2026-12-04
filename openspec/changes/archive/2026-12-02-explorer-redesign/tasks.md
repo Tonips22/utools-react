@@ -29,7 +29,7 @@
 - [x] 3.1 Borrar el laboratorio `/lab` y su ruta. Verificar que `/lab` da 404.
 - [x] 3.2 `pnpm check` en verde. JS inicial ≈ 122 KB gzip (+7 KB respecto a la Fase 2): aceptado por el propietario; se revisará en la Fase 7.
 - [x] 3.3 Marcar la Fase 3 en `docs/PLAN-REDISENO.md`.
-- [x] 3.4 Selector de orden propio (`SortMenu`, mismo popover que "More", con teclado) y favicon nuevo: foto de tonygt.dev con un aro degradado de Utools (32/48/96, apple-touch 180 y manifest 192/512/maskable). Verificado en el navegador.
+- [x] 3.4 Selector de orden propio (`SortMenu`, mismo popover que "More", con teclado) y favicon nuevo: foto de tonigt.dev con un aro degradado de Utools (32/48/96, apple-touch 180 y manifest 192/512/maskable). Verificado en el navegador.
 
 ## Workflow follow-up
 

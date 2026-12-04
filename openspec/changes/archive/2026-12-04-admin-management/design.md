@@ -78,7 +78,7 @@
   4. Envía con `fetch('https://api.resend.com/emails')`.
 - **Variables:**
   - `RESEND_API_KEY` y `ADMIN_EMAIL`.
-  - `APP_URL` (por defecto `https://utools.tonygt.dev`) para el enlace.
+  - `APP_URL` (por defecto `https://utools.tonigt.dev`) para el enlace.
   - `EMAIL_FROM` (por defecto `Utools <onboarding@resend.dev>` hasta que se verifique un dominio en Resend).
 - **Sin `RESEND_API_KEY`:** se registra el email con `console.log` y se responde `200`.
 - **Plantilla:** HTML sencillo en línea, en `_shared/email.ts`, con escape de HTML y su test.
@@ -102,7 +102,7 @@
 ## Risks / Trade-offs
 
 - **Volumen de `admin_list_users()`.** Devuelve a todos los usuarios de una vez. → Aceptable con cientos; si crece, se añade paginación con `limit/offset` sin cambiar la spec.
-- **Correo de Resend sin dominio verificado.** Con `onboarding@resend.dev`, Resend solo entrega a la dirección de la propia cuenta. → Vale si `ADMIN_EMAIL` es esa dirección; se documenta en el README cómo verificar `tonygt.dev`.
+- **Correo de Resend sin dominio verificado.** Con `onboarding@resend.dev`, Resend solo entrega a la dirección de la propia cuenta. → Vale si `ADMIN_EMAIL` es esa dirección; se documenta en el README cómo verificar `tonigt.dev`.
 - **Ventana de 24 h.** Una imagen subida y abandonada hace menos de 24 h no se limpia hasta el día siguiente. → Es intencionado.
 - **Borrar en Storage es irreversible.** → Diálogo de confirmación con el número de archivos y el tamaño. La RPC vuelve a calcular la lista justo antes de borrar.
 - **Varios admins.** Cualquiera puede quitar el rol a los demás. → Se acepta; no se puede quitar a sí mismo, así que siempre queda al menos uno.

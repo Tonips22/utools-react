@@ -2,7 +2,7 @@
 
 ## Why
 
-El explorador (`/`) es la app entera, pero tras la Fase 2 su interfaz es provisional: los filtros ocupan todo el ancho, las tarjetas son altas y poco escaneables y nada la identifica como parte de tonygt.dev. Con la arquitectura ya lista, toca darle la cara definitiva: minimalista, tipo buscador y con la identidad visual del portfolio.
+El explorador (`/`) es la app entera, pero tras la Fase 2 su interfaz es provisional: los filtros ocupan todo el ancho, las tarjetas son altas y poco escaneables y nada la identifica como parte de tonigt.dev. Con la arquitectura ya lista, toca darle la cara definitiva: minimalista, tipo buscador y con la identidad visual del portfolio.
 
 ## What Changes
 
@@ -13,7 +13,7 @@ El explorador (`/`) es la app entera, pero tras la Fase 2 su interfaz es provisi
   - Vista de lista tipo resultado de Google.
   - Selector grid/lista que se recuerda.
 - **Orden y estados:** selector de orden compacto, y estados vacío y de error con acciones útiles.
-- **Identidad tonygt.dev:** fondo con gradientes arriba y grano animado (textura SVG, sin descarga).
+- **Identidad tonigt.dev:** fondo con gradientes arriba y grano animado (textura SVG, sin descarga).
 - **Botones:**
   - Se mantiene el hover con halo.
   - Variantes `primary` (degradado), `success` (verde), `danger` (rojo) y `neutral` (gris).

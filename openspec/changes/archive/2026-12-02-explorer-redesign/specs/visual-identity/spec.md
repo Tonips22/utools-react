@@ -1,7 +1,7 @@
 # Spec Delta
 
 ## Purpose
-Define los elementos visuales compartidos por toda la app (fondo, botones y cursor) que la identifican como parte de tonygt.dev.
+Define los elementos visuales compartidos por toda la app (fondo, botones y cursor) que la identifican como parte de tonigt.dev.
 
 ## ADDED Requirements
 

@@ -145,7 +145,7 @@ async function notify(user: AuthUser, postId: string) {
         description: post.description,
         author: displayName(user),
         resubmitted: post.reviewed_at !== null, // ya lo revisó alguien: es un reenvío tras un rechazo
-        appUrl: Deno.env.get("APP_URL") || "https://utools.tonygt.dev",
+        appUrl: Deno.env.get("APP_URL") || "https://utools.tonigt.dev",
       }),
     );
   } catch (error) {
