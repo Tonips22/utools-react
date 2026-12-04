@@ -29,6 +29,8 @@ insert into public.post_categories (post_id, category_id) values
   ('cccccccc-0000-0000-0000-000000000002', 9004),
   ('cccccccc-0000-0000-0000-000000000003', 9002);
 
+-- El bucket lo crea el servicio de Storage (supabase start); en CI solo arranca la BD.
+insert into storage.buckets (id, name, public) values ('post-images', 'post-images', true) on conflict (id) do nothing;
 insert into storage.objects (bucket_id, name, created_at, metadata) values
   ('post-images', '22222222-2222-2222-2222-222222222222/used.webp',   now() - interval '3 days', '{"size": 100}'),
   ('post-images', '22222222-2222-2222-2222-222222222222/orphan.webp', now() - interval '3 days', '{"size": 200}'),

@@ -17,6 +17,8 @@ insert into public.posts (id, title, url, status, user_id) values
   ('aaaaaaaa-0000-0000-0000-000000000002', 'Pending',   'https://b.test', 'pending',   '22222222-2222-2222-2222-222222222222');
 
 -- Helper para actuar como un usuario autenticado
+-- El bucket lo crea el servicio de Storage (supabase start); en CI solo arranca la BD.
+insert into storage.buckets (id, name, public) values ('post-images', 'post-images', true) on conflict (id) do nothing;
 create function pg_temp.login(uid uuid) returns void language sql as $$
   select set_config('request.jwt.claims', json_build_object('sub', uid, 'role', 'authenticated')::text, true);
   select set_config('role', 'authenticated', true);
