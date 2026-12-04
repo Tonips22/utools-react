@@ -34,6 +34,12 @@ export default function AdminLayout() {
           <NavLink to="/admin/posts" className={tab}>
             Posts
           </NavLink>
+          <NavLink to="/admin/categories" className={tab}>
+            Categories
+          </NavLink>
+          <NavLink to="/admin/users" className={tab}>
+            Users
+          </NavLink>
         </nav>
         <Suspense fallback={<div className="h-96 animate-pulse rounded-2xl bg-white/[0.04]" aria-busy="true" />}>
           <Outlet />

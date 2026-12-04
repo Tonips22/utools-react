@@ -238,6 +238,120 @@ export async function updatePostImages(postId: string, images: { thumbnail?: str
   await updatePost(postId, images);
 }
 
+// ── Admin: usuarios (RPCs security definer, solo para el admin) ──────
+
+export type AdminUser = {
+  id: string;
+  email: string;
+  name: string;
+  avatarUrl: string | null;
+  provider: string;
+  createdAt: string;
+  lastSignInAt: string | null;
+  isAdmin: boolean;
+  posts: Record<PostStatus, number>;
+};
+
+export async function getAdminUsers(): Promise<AdminUser[]> {
+  const supabase = await getSupabase();
+  const { data, error } = await supabase.rpc("admin_list_users");
+  if (error) throw error;
+  return data.map((u) => ({
+    id: u.id,
+    email: u.email,
+    name: u.name,
+    avatarUrl: u.avatar_url ?? null,
+    provider: u.provider,
+    createdAt: u.created_at,
+    lastSignInAt: u.last_sign_in_at ?? null,
+    isAdmin: u.is_admin,
+    posts: { published: u.published_count, pending: u.pending_count, rejected: u.rejected_count },
+  }));
+}
+
+export async function setUserAdmin(userId: string, isAdmin: boolean) {
+  const supabase = await getSupabase();
+  const { error } = await supabase.rpc("set_user_admin", { p_user: userId, p_admin: isAdmin });
+  if (error) throw error;
+}
+
+// ── Admin: categorías ────────────────────────────────────────────────
+
+export type CategoryInput = {
+  name: string;
+  slug: string;
+  icon: string;
+  color: string;
+  description: string | null;
+};
+
+/** Error de la BD traducido al campo que el formulario debe marcar. */
+export class CategoryConflictError extends Error {
+  constructor(public field: "name" | "slug") {
+    super(field === "name" ? "Another category already has this name." : "Another category already has this slug.");
+  }
+}
+
+function categoryError(error: { code?: string; message: string }) {
+  if (error.code === "23505") return new CategoryConflictError(error.message.includes("slug") ? "slug" : "name");
+  return error;
+}
+
+const toCategoryRow = (c: CategoryInput) => ({
+  nombre: c.name.trim(),
+  slug: c.slug,
+  icon: c.icon,
+  color: c.color,
+  description: c.description?.trim() || null,
+});
+
+/** Las nuevas van al final del orden. */
+export async function createCategory(input: CategoryInput, sortOrder: number) {
+  const supabase = await getSupabase();
+  const { error } = await supabase.from("categories").insert({ ...toCategoryRow(input), sort_order: sortOrder });
+  if (error) throw categoryError(error);
+}
+
+export async function updateCategory(id: number, input: CategoryInput) {
+  const supabase = await getSupabase();
+  const { error } = await supabase.from("categories").update(toCategoryRow(input)).eq("id", id);
+  if (error) throw categoryError(error);
+}
+
+/** Orden completo de una vez (la RPC exige todas las categorías). */
+export async function reorderCategories(ids: number[]) {
+  const supabase = await getSupabase();
+  const { error } = await supabase.rpc("reorder_categories", { p_ids: ids });
+  if (error) throw error;
+}
+
+/** Con posts hay que indicar a qué categoría pasan. */
+export async function deleteCategory(id: number, reassignTo?: number) {
+  const supabase = await getSupabase();
+  const { error } = await supabase.rpc("delete_category", { p_id: id, p_reassign_to: reassignTo });
+  if (error) throw error;
+}
+
+// ── Admin: imágenes huérfanas ────────────────────────────────────────
+
+export type OrphanImage = { name: string; size: number; createdAt: string };
+
+/** Archivos del bucket con más de 24 h que no usa ningún post. */
+export async function getOrphanImages(): Promise<OrphanImage[]> {
+  const supabase = await getSupabase();
+  const { data, error } = await supabase.rpc("admin_orphan_images");
+  if (error) throw error;
+  return data.map((o) => ({ name: o.name, size: o.size, createdAt: o.created_at }));
+}
+
+/** Borra por rutas (la política post_images_admin_delete deja al admin). */
+export async function removeImages(paths: string[]) {
+  const supabase = await getSupabase();
+  const { data, error } = await supabase.storage.from(IMAGES_BUCKET).remove(paths);
+  if (error) throw error;
+  return data.length; // los que de verdad se borraron
+}
+
 // ── Metadatos de enlaces (Edge Function fetch-metadata) ──────────────
 
 export type LinkMetadata = {
@@ -276,6 +390,32 @@ export async function fetchLinkMetadata(url: string, signal?: AbortSignal): Prom
 export async function fetchRemoteImage(url: string, signal?: AbortSignal): Promise<Blob> {
   const res = await callMetadataFunction({ image: url }, signal);
   return res.blob();
+}
+
+// ── Aviso al admin (Edge Function notify-admin) ──────────────────────
+
+/**
+ * Pide a notify-admin que avise por email de un post enviado a revisión.
+ * "Fire and forget": no se espera ni se muestra ningún error al usuario.
+ * La función comprueba que el post es suyo, está pendiente y no se ha avisado ya.
+ */
+export function notifyAdmin(postId: string) {
+  void (async () => {
+    try {
+      const supabase = await getSupabase();
+      const { data } = await supabase.auth.getSession();
+      const token = data.session?.access_token;
+      if (!token) return;
+      await fetch(`${env.supabaseUrl}/functions/v1/notify-admin`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}`, apikey: env.supabaseKey },
+        body: JSON.stringify({ postId }),
+        keepalive: true, // que llegue aunque la página navegue justo después
+      });
+    } catch {
+      // Sin aviso: el admin lo verá igualmente en la cola.
+    }
+  })();
 }
 
 // ── Cuenta ───────────────────────────────────────────────────────────

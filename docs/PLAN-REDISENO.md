@@ -232,7 +232,7 @@ Hecha con OpenSpec (change `account-page`; specs `account` y `bookmarks`, y `cat
 - JS inicial ≈ 122 KB gzip (sin cambios).
 - **Pendiente del propietario:** `pnpm db:push` de la migración `account_deletion` tras fusionar.
 
-### Fase 6 · Panel de admin (M) — 6a ✅, 6b pendiente
+### Fase 6 · Panel de admin (M) ✅
 Dividida en dos partes, cada una con su PR.
 
 **6a: moderación** (OpenSpec `admin-moderation`). Resultado:
@@ -246,7 +246,14 @@ Dividida en dos partes, cada una con su PR.
 - `ui/SelectMenu` genérico (lo usan el orden del explorador y los filtros del panel).
 - Sin cambios de BD (las políticas y el trigger ya lo cubrían).
 
-**6b: catálogo y usuarios** (pendiente): categorías (CRUD, orden), usuarios y roles, autor en la cola, email al admin (la app llama a `notify-admin` → Resend) y limpieza de archivos huérfanos.
+**6b: catálogo y usuarios** (OpenSpec `admin-management`). Resultado:
+- **Categories** (`/admin/categories`): crear y editar (nombre, slug, color, icono de una lista de ~50, descripción), reordenar arrastrando o con flechas (una sola RPC `reorder_categories`) y borrar reasignando sus posts (`delete_category`, sin duplicar ni pasar de 3 por post). Los iconos extra van en un chunk que el explorador solo descarga si una categoría los usa.
+- **Users** (`/admin/users`): avatar, nombre, email, proveedor, alta, último acceso y posts por estado (RPC `admin_list_users`, solo admin). Búsqueda, orden y dar o quitar admin (`set_user_admin`; nadie puede quitarse el rol a sí mismo).
+- **Autor** en la cola y en la lista de posts; filtro `?author=` con chip, enlazado desde Users.
+- **Email al admin**: tras enviar un post o reenviar uno rechazado, la app llama a `notify-admin` sin esperar. La función comprueba autor, estado y antigüedad y marca `posts.notified_at` de forma atómica (1 email por post cada 10 min). Resend por `fetch`; sin `RESEND_API_KEY` solo lo escribe en el log. Ver README.
+- **Imágenes huérfanas** en `/admin/posts`: `admin_orphan_images` lista las de más de 24 h que no usa ningún post y se borran por lotes con la API de Storage.
+- BD: migración `admin_management` + `admin.test.sql` (26 pruebas). Nueva política `post_images_admin_select`: sin ella, Storage no dejaba al admin borrar archivos de otros usuarios (también afectaba al borrar posts ajenos desde la 6a).
+- JS inicial: +0,9 KB gzip por la división de chunks compartidos (lucide, `url`) y la carga diferida de iconos.
 
 Plan original:
 - **Cola de moderación**: pendientes con vista previa, aprobar / rechazar con motivo / editar antes de aprobar. Atajos `A` y `R`. Contador en el header.

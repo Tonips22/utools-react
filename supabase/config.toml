@@ -419,3 +419,7 @@ enabled = true
 # así funciona igual con las claves legacy (prod) y las publishable (local).
 [functions.fetch-metadata]
 verify_jwt = false
+
+# notify-admin: mismo motivo (valida el token y comprueba que el post es del usuario).
+[functions.notify-admin]
+verify_jwt = false

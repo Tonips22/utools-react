@@ -3,10 +3,12 @@
 //  2. Insertar o actualizar el post; después, sus categorías.
 //  3. Si falla antes de guardar el post, borrar lo recién subido.
 //  4. Si sale bien, borrar las imágenes sustituidas.
+//  5. Si es un envío para revisión (nuevo o tras un rechazo), avisar al admin por email.
 import {
   createPost,
   deleteImageSafe,
   editPost,
+  notifyAdmin,
   updatePostCategories,
   uploadPostImage,
   type PostInput,
@@ -15,7 +17,7 @@ import {
 import type { OptimizedImage } from "@/lib/images";
 import type { FormState } from "./formState";
 
-type Original = { id: string; image: string | null; thumbnail: string | null; favicon: string | null };
+type Original = { id: string; status?: PostStatus; image: string | null; thumbnail: string | null; favicon: string | null };
 
 export async function savePost({
   state,
@@ -70,5 +72,7 @@ export async function savePost({
     const kept = new Set([input.image, input.thumbnail, input.favicon]);
     await Promise.all([original.image, original.thumbnail, original.favicon].filter((u) => u && !kept.has(u)).map(deleteImageSafe));
   }
+  // Sin esperar ni avisar de errores: si el email falla, el post ya está guardado.
+  if (!isAdmin && saved.estado === "pending" && (!original || original.status === "rejected")) notifyAdmin(saved.id);
   return { id: saved.id, status: saved.estado };
 }

@@ -7,9 +7,11 @@ import Button from "@/ui/Button";
 import CategoryDots from "@/features/catalog/CategoryDots";
 import SiteIcon from "@/features/catalog/SiteIcon";
 import { useCatalog } from "@/features/catalog/useCatalog";
+import AuthorBadge from "./AuthorBadge";
 import { timeAgo } from "./format";
 import RejectDialog from "./RejectDialog";
 import { useAdminPosts, useSetStatus } from "./useAdminPosts";
+import { useAdminUsers, useUsersById } from "./useAdminUsers";
 
 /** No reaccionar a atajos mientras se escribe o hay un diálogo abierto. */
 function shortcutsBlocked(e: KeyboardEvent) {
@@ -32,6 +34,8 @@ export default function ModerationQueue() {
   const navigate = useNavigate();
   const { data, isPending, isError, refetch } = useAdminPosts();
   const catalog = useCatalog();
+  const usersLoading = useAdminUsers().isPending;
+  const usersById = useUsersById();
   const categoriesById = useMemo(() => new Map((catalog.data?.categories ?? []).map((c) => [c.id, c])), [catalog.data]);
 
   const queue = useMemo(
@@ -141,12 +145,13 @@ export default function ModerationQueue() {
                 )}
               </div>
               <div className="flex min-w-0 flex-col gap-2">
-                <div className="flex items-center gap-2 text-xs text-white/50">
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-white/50">
                   <SiteIcon url={post.url} favicon={post.favicon} size={16} />
                   <a href={href} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-0.5 truncate hover:text-white">
                     {displayHost(post.url)} <ArrowUpRight size={12} aria-hidden="true" />
                   </a>
-                  <span>· submitted {timeAgo(post.createdAt)}</span>
+                  <span>· submitted {timeAgo(post.createdAt)} by</span>
+                  <AuthorBadge user={post.userId ? usersById.get(post.userId) : undefined} loading={usersLoading} />
                 </div>
                 <h2 className="font-primary text-2xl leading-tight">{post.title}</h2>
                 <p className="text-sm text-white/70">{post.description || <em className="text-white/40">No description</em>}</p>

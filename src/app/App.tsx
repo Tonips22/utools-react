@@ -14,6 +14,8 @@ const SubmitPage = lazy(() => import("@/features/submit/SubmitPage"));
 const AdminLayout = lazy(() => import("@/features/admin/AdminLayout"));
 const ModerationQueue = lazy(() => import("@/features/admin/ModerationQueue"));
 const AdminPosts = lazy(() => import("@/features/admin/AdminPosts"));
+const AdminCategories = lazy(() => import("@/features/admin/AdminCategories"));
+const AdminUsers = lazy(() => import("@/features/admin/AdminUsers"));
 const Privacy = lazy(() => import("@/pages/legal/Privacy"));
 const Terms = lazy(() => import("@/pages/legal/Terms"));
 const NotFound = lazy(() => import("@/pages/NotFound"));
@@ -47,6 +49,8 @@ export default function App() {
             <Route path="/admin" element={<RequireAuth admin><AdminLayout /></RequireAuth>}>
               <Route index element={<ModerationQueue />} />
               <Route path="posts" element={<AdminPosts />} />
+              <Route path="categories" element={<AdminCategories />} />
+              <Route path="users" element={<AdminUsers />} />
             </Route>
             {/* Rutas antiguas */}
             <Route path="/dashboard/admin" element={<Navigate to="/admin" replace />} />

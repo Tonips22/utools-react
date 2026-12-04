@@ -1,31 +1,23 @@
-import {
-  Clapperboard, Gauge, GraduationCap, Image, LayoutGrid, Lightbulb, Package, Palette, PenTool,
-  Plug, Rocket, Shapes, Smartphone, Sparkles, Tag, Type, WandSparkles, Wrench, type LucideIcon,
-} from "lucide-react";
+import { useEffect, useState } from "react";
+import { Tag, type LucideIcon } from "lucide-react";
+import { BASE_ICONS } from "./categoryIcons";
 
-// Iconos de las categorías (columna `icon` = nombre de Lucide). Importados uno a uno
-// para no arrastrar toda la librería; si se añade una categoría nueva, añadir aquí su icono.
-const ICONS: Record<string, LucideIcon> = {
-  sparkles: Sparkles,
-  "layout-grid": LayoutGrid,
-  package: Package,
-  "wand-sparkles": WandSparkles,
-  shapes: Shapes,
-  type: Type,
-  palette: Palette,
-  image: Image,
-  clapperboard: Clapperboard,
-  smartphone: Smartphone,
-  gauge: Gauge,
-  "pen-tool": PenTool,
-  lightbulb: Lightbulb,
-  wrench: Wrench,
-  plug: Plug,
-  rocket: Rocket,
-  "graduation-cap": GraduationCap,
-};
+// Los iconos extra (categoryIconsExtra.ts) se descargan una sola vez y solo si hace falta.
+let extraIcons: Record<string, LucideIcon> | undefined;
+let extraLoad: Promise<void> | undefined;
+const loadExtraIcons = () =>
+  (extraLoad ??= import("./categoryIconsExtra").then((m) => {
+    extraIcons = m.EXTRA_ICONS;
+  }));
 
 export default function CategoryIcon({ name, size = 16, className }: { name: string | null; size?: number; className?: string }) {
-  const Icon = (name && ICONS[name]) || Tag;
+  const base = name ? BASE_ICONS[name] : undefined;
+  const needsExtra = Boolean(name) && !base && !extraIcons;
+  const [, setLoaded] = useState(false);
+  useEffect(() => {
+    if (needsExtra) void loadExtraIcons().then(() => setLoaded(true));
+  }, [needsExtra]);
+
+  const Icon = base ?? (name ? extraIcons?.[name] : undefined) ?? Tag;
   return <Icon size={size} className={className} aria-hidden="true" />;
 }

@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router";
-import { ArrowUpDown, ArrowUpRight, Pencil, Search, Star, Tag, Trash2 } from "lucide-react";
+import { ArrowUpDown, ArrowUpRight, Pencil, Search, Star, Tag, Trash2, X } from "lucide-react";
 import type { AdminPost, PostStatus } from "@/lib/db";
 import { displayHost, safeUrl } from "@/lib/url";
 import { useAuthStore } from "@/features/auth/authStore";
@@ -11,10 +11,14 @@ import { STATUS_STYLES } from "@/features/account/status";
 import Button from "@/ui/Button";
 import ConfirmDialog from "@/ui/ConfirmDialog";
 import SelectMenu from "@/ui/SelectMenu";
+import AuthorBadge, { UserAvatar } from "./AuthorBadge";
+import { parseAuthorParam } from "./authorFilter";
 import BackfillPanel from "./BackfillPanel";
+import OrphanImagesPanel from "./OrphanImagesPanel";
 import RejectDialog from "./RejectDialog";
 import { timeAgo } from "./format";
 import { useAdminPosts, useModerate, useSetStatus } from "./useAdminPosts";
+import { useAdminUsers, useUsersById } from "./useAdminUsers";
 
 const SORTS = { newest: "Newest", oldest: "Oldest", clicks: "Most clicks", az: "A → Z" } as const;
 type Sort = keyof typeof SORTS;
@@ -41,6 +45,8 @@ export default function AdminPosts() {
   const categoriesById = useMemo(() => new Map(categories.map((c) => [c.id, c])), [categories]);
   const moderate = useModerate();
   const setStatus = useSetStatus();
+  const usersLoading = useAdminUsers().isPending;
+  const usersById = useUsersById();
 
   const [params, setParams] = useSearchParams();
   const q = params.get("q") ?? "";
@@ -48,6 +54,7 @@ export default function AdminPosts() {
   const status = (STATUSES as string[]).includes(statusParam ?? "") ? (statusParam as PostStatus) : null;
   const cat = params.get("cat");
   const category = categories.find((c) => c.slug === cat) ?? null;
+  const author = parseAuthorParam(params.get("author"));
   const sortParam = params.get("sort");
   const sort: Sort = sortParam && sortParam in SORTS ? (sortParam as Sort) : "newest";
   const update = (changes: Record<string, string | null>) =>
@@ -74,15 +81,16 @@ export default function AdminPosts() {
     return posts
       .filter((p) => !status || p.status === status)
       .filter((p) => !category || p.categoryIds.includes(category.id))
+      .filter((p) => !author || p.userId === author)
       .filter((p) => {
         if (!terms.length) return true;
         const text = normalize(`${p.title} ${displayHost(p.url)} ${p.description}`);
         return terms.every((t) => text.includes(t));
       })
       .sort(COMPARE[sort]);
-  }, [posts, q, status, category, sort]);
+  }, [posts, q, status, category, author, sort]);
 
-  const filtersKey = `${q}|${status}|${cat}|${sort}`;
+  const filtersKey = `${q}|${status}|${cat}|${author}|${sort}`;
   const [shown, setShown] = useState({ key: filtersKey, count: PAGE });
   const visibleCount = shown.key === filtersKey ? shown.count : PAGE;
 
@@ -121,6 +129,7 @@ export default function AdminPosts() {
   return (
     <>
       {adminId && <BackfillPanel posts={posts} adminId={adminId} />}
+      <OrphanImagesPanel />
 
       {/* Filtros */}
       <div className="mb-4 flex flex-col gap-3">
@@ -152,6 +161,18 @@ export default function AdminPosts() {
               </button>
             ))}
           </div>
+          {author && (
+            <button
+              type="button"
+              onClick={() => update({ author: null })}
+              aria-label={`Remove author filter: ${usersById.get(author)?.name ?? "user"}`}
+              className="inline-flex items-center gap-1.5 rounded-full border border-white/40 bg-white/10 py-1 pr-2 pl-1.5 text-white transition-colors hover:bg-white/15 cursor-pointer"
+            >
+              <UserAvatar user={usersById.get(author)} size={18} />
+              By {usersById.get(author)?.name ?? "user"}
+              <X size={14} aria-hidden="true" />
+            </button>
+          )}
           <div className="ml-auto flex gap-2">
             <SelectMenu
               value={category?.slug ?? ""}
@@ -204,8 +225,10 @@ export default function AdminPosts() {
                         </div>
                         <div className="min-w-0">
                           <p className="truncate font-medium">{post.title}</p>
-                          <p className="flex items-center gap-1.5 truncate text-xs text-white/50">
-                            <SiteIcon url={post.url} favicon={post.favicon} size={12} /> {displayHost(post.url)}
+                          <p className="flex min-w-0 items-center gap-1.5 text-xs text-white/50">
+                            <SiteIcon url={post.url} favicon={post.favicon} size={12} /> <span className="truncate">{displayHost(post.url)}</span>
+                            <span aria-hidden="true">·</span>
+                            <AuthorBadge user={post.userId ? usersById.get(post.userId) : undefined} loading={usersLoading} />
                           </p>
                           <div className="-ml-1.5 sm:hidden">{statusMenu(post)}</div>
                           {post.status === "rejected" && post.rejectionReason && (

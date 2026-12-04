@@ -154,6 +154,22 @@ curl -X POST http://127.0.0.1:55321/functions/v1/fetch-metadata   -H "Authorizat
 
 Deploy (production, owner only): `pnpm exec supabase functions deploy fetch-metadata`.
 
+#### `notify-admin` (email to the admin)
+
+When a user submits a post, or resubmits a rejected one, the app calls `notify-admin`, which emails the admin through [Resend](https://resend.com). It only sends if the caller owns the post, the post is pending and changed in the last 5 minutes, and no email was sent for it in the last 10 minutes. If it fails, the submission is not affected.
+
+Without `RESEND_API_KEY` (e.g. locally) nothing is sent: the email is printed in the function log (`docker logs supabase_edge_runtime_utools-react`).
+
+Production setup (owner only):
+
+```bash
+pnpm exec supabase secrets set RESEND_API_KEY=re_xxx ADMIN_EMAIL=you@example.com
+# Optional: EMAIL_FROM="Utools <utools@tonygt.dev>" (needs a verified domain) and APP_URL (default https://utools.tonygt.dev)
+pnpm exec supabase functions deploy notify-admin
+```
+
+Until a domain is verified in Resend, the default sender `onboarding@resend.dev` can only deliver to the address of your own Resend account, so `ADMIN_EMAIL` must be that address. To send from `tonygt.dev`, add the domain in Resend → Domains, create the DNS records it shows and then set `EMAIL_FROM`.
+
 ### Checks
 
 `pnpm check` runs lint + unit tests + build. CI (`.github/workflows/ci.yml`) also rebuilds the database from the migrations and runs the database tests on every PR.
