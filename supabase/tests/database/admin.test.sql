@@ -1,7 +1,7 @@
 -- Fase 6b: funciones del panel de admin. Se ejecuta con `pnpm db:test`.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(26);
+select plan(27);
 
 -- ── Datos ────────────────────────────────────────────────────────────
 insert into auth.users (id, email, raw_user_meta_data, raw_app_meta_data) values
@@ -10,12 +10,12 @@ insert into auth.users (id, email, raw_user_meta_data, raw_app_meta_data) values
   ('33333333-3333-3333-3333-333333333333', 'bob@test.local', '{}', '{}');
 update public.profiles set is_admin = true where id = '11111111-1111-1111-1111-111111111111';
 
-insert into public.categories (id, nombre, slug, sort_order) values
+insert into public.categories (id, name, slug, sort_order) values
   (9001, 'Cat A', 'cat-a', 101),
   (9002, 'Cat B', 'cat-b', 102),
   (9003, 'Cat C', 'cat-c', 103),
   (9004, 'Cat D', 'cat-d', 104);
-insert into public.posts (id, titulo, enlace, estado, usuario_id, imagen) values
+insert into public.posts (id, title, url, status, user_id, image) values
   ('cccccccc-0000-0000-0000-000000000001', 'P1', 'https://p1.test', 'published', '22222222-2222-2222-2222-222222222222',
    'http://127.0.0.1:55321/storage/v1/object/public/post-images/22222222-2222-2222-2222-222222222222/used.webp'),
   ('cccccccc-0000-0000-0000-000000000002', 'P2', 'https://p2.test', 'pending', '22222222-2222-2222-2222-222222222222', null),
@@ -29,6 +29,8 @@ insert into public.post_categories (post_id, category_id) values
   ('cccccccc-0000-0000-0000-000000000002', 9004),
   ('cccccccc-0000-0000-0000-000000000003', 9002);
 
+-- El bucket lo crea el servicio de Storage (supabase start); en CI solo arranca la BD.
+insert into storage.buckets (id, name, public) values ('post-images', 'post-images', true) on conflict (id) do nothing;
 insert into storage.objects (bucket_id, name, created_at, metadata) values
   ('post-images', '22222222-2222-2222-2222-222222222222/used.webp',   now() - interval '3 days', '{"size": 100}'),
   ('post-images', '22222222-2222-2222-2222-222222222222/orphan.webp', now() - interval '3 days', '{"size": 200}'),
@@ -53,7 +55,8 @@ select throws_ok($$ select public.delete_category(9004, 9001) $$, '42501', null,
 select throws_ok($$ select * from public.admin_orphan_images() $$, '42501', null, 'un usuario no puede listar huérfanas');
 -- Columnas protegidas: el trigger las conserva
 update public.posts set notified_at = '2000-01-01' where id = 'cccccccc-0000-0000-0000-000000000002';
-update public.profiles set is_admin = true where id = '22222222-2222-2222-2222-222222222222';
+select throws_ok($$ update public.profiles set is_admin = true where id = '22222222-2222-2222-2222-222222222222' $$,
+  '42501', null, 'el cliente no puede modificar perfiles');
 reset role;
 select is((select notified_at from public.posts where id = 'cccccccc-0000-0000-0000-000000000002'), null,
   'un usuario no puede cambiar notified_at');

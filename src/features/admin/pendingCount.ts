@@ -8,7 +8,7 @@ export const PENDING_COUNT_KEY = ["admin", "pending-count"] as const;
 
 async function getPendingCount(): Promise<number> {
   const supabase = await getSupabase();
-  const { count, error } = await supabase.from("posts").select("id", { count: "exact", head: true }).eq("estado", "pending");
+  const { count, error } = await supabase.from("posts").select("id", { count: "exact", head: true }).eq("status", "pending");
   if (error) throw error;
   return count ?? 0;
 }

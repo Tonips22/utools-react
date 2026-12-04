@@ -25,7 +25,7 @@ values
 -- El trigger de auth.users crea los perfiles; marcar al admin.
 update public.profiles set is_admin = true where id = '00000000-0000-0000-0000-000000000001';
 
-insert into public.posts (id, titulo, descripcion, imagen, enlace, estado, usuario_id, created_at, published_at) values
+insert into public.posts (id, title, description, image, url, status, user_id, created_at, published_at) values
   ('f2ea035c-0149-48d8-92af-2f66d95d5984', '100L5', 'Website that provides a high variety of tools for developers and desginers such as images tools, colors tools, css tools...', 'https://ervaohtlwtcpzwtmimbm.supabase.co/storage/v1/object/public/post-images/e33a75fd-c36e-4058-8efc-cc526bb8b148/1754938159370.webp', 'https://10015.io/', 'published', '00000000-0000-0000-0000-000000000001', '2025-04-09T11:30:52.746278', '2025-04-09T11:30:52.746278'),
   ('7d1988bb-da98-42e0-a71e-6433251ff51d', 'Animated Icons', '4000+ High-quality Free & Premium Animated Icons. Adjust to your brand in just a few clicks with our animation software. Available to Download as a Free Lottie Animation, MP4, GIF, SVG & PNG. Use without Attribution.', 'https://ervaohtlwtcpzwtmimbm.supabase.co/storage/v1/object/public/post-images/89a0160e-2230-483d-acf6-9cfd47ca838a/1754938090764.webp', 'https://animatedicons.co/', 'published', '00000000-0000-0000-0000-000000000001', '2025-04-10T10:42:16.795474', '2025-04-10T10:42:16.795474'),
   ('f9e40761-84a4-455f-b425-0e17e5f35c61', 'Coolors', 'Generate or browse beautiful color combinations for your designs.', 'https://ervaohtlwtcpzwtmimbm.supabase.co/storage/v1/object/public/post-images/e33a75fd-c36e-4058-8efc-cc526bb8b148/1754938180999.webp', 'https://coolors.co/', 'published', '00000000-0000-0000-0000-000000000001', '2025-04-10T10:48:02.340194', '2025-04-10T10:48:02.340194'),
@@ -418,8 +418,8 @@ join public.categories c on c.slug = v.slug;
 
 -- Clics y destacados de ejemplo para probar "Most relevant"
 update public.posts set click_count = abs(hashtext(id::text)) % 200;
-update public.posts set featured = true where titulo in ('Shadcn', 'Squoosh');
+update public.posts set featured = true where title in ('Shadcn', 'Squoosh');
 
 -- Un post pendiente del usuario normal, para probar moderación
-insert into public.posts (titulo, descripcion, imagen, enlace, estado, usuario_id)
+insert into public.posts (title, description, image, url, status, user_id)
 values ('Pending example', 'A post waiting for review', '/wallpaper.webp', 'https://example.com', 'pending', '00000000-0000-0000-0000-000000000002');

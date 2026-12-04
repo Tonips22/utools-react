@@ -1,5 +1,5 @@
-// Modelo del catálogo en inglés. La traducción desde las columnas de la BD
-// (todavía en español) vive solo en api.ts: al renombrarlas (Fase 7) solo cambia ese archivo.
+// Modelo del catálogo (camelCase). El paso desde las filas de la BD (snake_case)
+// vive solo en api.ts.
 export type Category = {
   id: number;
   name: string;

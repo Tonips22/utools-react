@@ -28,16 +28,16 @@ export default function SubmitPage() {
       return row
         ? {
             id: row.id,
-            url: row.enlace,
-            title: row.titulo,
-            description: row.descripcion ?? "",
+            url: row.url,
+            title: row.title,
+            description: row.description ?? "",
             categoryIds: row.post_categories.flatMap((pc) => (pc.categories ? [pc.categories.id] : [])),
-            image: row.imagen,
+            image: row.image,
             thumbnail: row.thumbnail,
             favicon: row.favicon,
-            status: row.estado as PostStatus,
+            status: row.status as PostStatus,
             rejectionReason: row.rejection_reason,
-            ownerId: row.usuario_id,
+            ownerId: row.user_id,
           }
         : null;
     },

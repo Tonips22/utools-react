@@ -1,11 +1,10 @@
 import { lazy, Suspense } from "react";
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from "react-router";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { Toaster } from "sonner";
-import { Analytics } from "@vercel/analytics/react";
 import ExplorerPage from "@/features/catalog/ExplorerPage";
 import { RequireAuth, ReturnAfterLogin } from "@/features/auth/RequireAuth";
-import Cursor from "@/ui/Cursor";
+import LazyToaster from "@/ui/LazyToaster";
+import IdleExtras from "./IdleExtras";
 
 // La página principal va en el bundle inicial; el resto se carga al visitarla.
 const LoginPage = lazy(() => import("@/features/auth/LoginPage"));
@@ -34,10 +33,9 @@ export default function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <BrowserRouter>
-        <Cursor />
         <ReturnAfterLogin />
-        <Toaster theme="dark" position="bottom-right" richColors closeButton />
-        <Analytics />
+        <LazyToaster />
+        <IdleExtras />
         <Suspense fallback={null}>
           <Routes>
             <Route path="/" element={<ExplorerPage />} />

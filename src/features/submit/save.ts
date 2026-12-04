@@ -40,7 +40,7 @@ export async function savePost({
     return publicUrl;
   };
 
-  let saved: { id: string; estado: PostStatus };
+  let saved: { id: string; status: PostStatus };
   let input: PostInput;
   try {
     const { cover, favicon } = state;
@@ -73,6 +73,6 @@ export async function savePost({
     await Promise.all([original.image, original.thumbnail, original.favicon].filter((u) => u && !kept.has(u)).map(deleteImageSafe));
   }
   // Sin esperar ni avisar de errores: si el email falla, el post ya está guardado.
-  if (!isAdmin && saved.estado === "pending" && (!original || original.status === "rejected")) notifyAdmin(saved.id);
-  return { id: saved.id, status: saved.estado };
+  if (!isAdmin && saved.status === "pending" && (!original || original.status === "rejected")) notifyAdmin(saved.id);
+  return { id: saved.id, status: saved.status };
 }

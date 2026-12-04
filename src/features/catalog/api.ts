@@ -1,12 +1,13 @@
 import { restGet } from "@/lib/rest";
+import { CATALOG_PATHS } from "./catalogRequest";
 import type { Catalog, CatalogPost, Category } from "./types";
 
 type PostRow = {
   id: string;
-  titulo: string;
-  descripcion: string | null;
-  enlace: string;
-  imagen: string | null;
+  title: string;
+  description: string | null;
+  url: string;
+  image: string | null;
   thumbnail: string | null;
   favicon: string | null;
   click_count: number;
@@ -17,7 +18,7 @@ type PostRow = {
 
 type CategoryRow = {
   id: number;
-  nombre: string;
+  name: string;
   slug: string;
   icon: string | null;
   color: string | null;
@@ -25,16 +26,12 @@ type CategoryRow = {
   sort_order: number;
 };
 
-const POST_FIELDS =
-  "id,titulo,descripcion,enlace,imagen,thumbnail,favicon,click_count,featured,published_at,post_categories(category_id)";
-const CATEGORY_FIELDS = "id,nombre,slug,icon,color,description,sort_order";
-
 export const toPost = (row: PostRow): CatalogPost => ({
   id: row.id,
-  title: row.titulo,
-  description: row.descripcion ?? "",
-  url: row.enlace,
-  image: row.imagen,
+  title: row.title,
+  description: row.description ?? "",
+  url: row.url,
+  image: row.image,
   thumbnail: row.thumbnail,
   favicon: row.favicon,
   clicks: row.click_count,
@@ -45,7 +42,7 @@ export const toPost = (row: PostRow): CatalogPost => ({
 
 export const toCategory = (row: CategoryRow): Category => ({
   id: row.id,
-  name: row.nombre,
+  name: row.name,
   slug: row.slug,
   icon: row.icon,
   color: row.color,
@@ -53,12 +50,20 @@ export const toCategory = (row: CategoryRow): Category => ({
   sortOrder: row.sort_order,
 });
 
+async function json<T>(response: Promise<Response>): Promise<T> {
+  const res = await response;
+  if (!res.ok) throw new Error(`Request failed (${res.status})`);
+  return res.json() as Promise<T>;
+}
+
 // Todo el catálogo publicado de una vez (~15 KB gzip con 160 posts).
-// RLS ya limita a anon a los publicados; el filtro es por claridad.
+// La primera vez usa las peticiones que ya lanzó prefetch.ts (si las hay).
 export async function fetchCatalog(signal?: AbortSignal): Promise<Catalog> {
+  const prefetched = window.__catalogPrefetch;
+  window.__catalogPrefetch = undefined;
   const [posts, categories] = await Promise.all([
-    restGet<PostRow[]>(`posts?select=${POST_FIELDS}&estado=eq.published`, signal),
-    restGet<CategoryRow[]>(`categories?select=${CATEGORY_FIELDS}&order=sort_order`, signal),
+    prefetched ? json<PostRow[]>(prefetched.posts) : restGet<PostRow[]>(CATALOG_PATHS.posts, signal),
+    prefetched ? json<CategoryRow[]>(prefetched.categories) : restGet<CategoryRow[]>(CATALOG_PATHS.categories, signal),
   ]);
   return { posts: posts.map(toPost), categories: categories.map(toCategory), fetchedAt: Date.now() };
 }

@@ -1,23 +1,24 @@
 import { Link } from "react-router";
 
+// Términos: lo que describe el funcionamiento de la app debe coincidir con ella (spec legal-info).
 export default function Terms() {
     return (
         <main className="flex flex-col min-h-screen text-white p-8 gap-8 max-w-[80ch] mx-auto">
             <title>Terms of Service | Utools</title>
             <Link to="/" className="text-sm text-white/70 hover:text-white">← Back to Utools</Link>
             <h1 className="font-primary text-7xl" id="header">Terms of Service</h1>
+            <p className="text-sm text-white/60">Last updated: December 4, 2026</p>
 
             <p>Welcome to Utools! By accessing and using our platform at <a className="text-pink" href="https://utools.tonygt.dev/">https://utools.tonygt.dev</a>, you agree to be bound by these Terms of Service. Please read them carefully.</p>
 
             <section className="flex flex-col gap-4">
                 <h2 className="text-2xl">1. Service Description</h2>
-                <p>Utools is a web platform that allows users to:</p>
+                <p>Utools is a free, curated directory of tools for developers and designers. Anyone can browse it without an account. Signing in with Google, GitHub or Twitch lets you:</p>
                 <ul className="list-disc list-inside pl-4 marker:text-pink">
-                    <li>Create accounts using OAuth authentication (Google, GitHub, Twitch)</li>
-                    <li>Submit posts with titles, descriptions, links, and images</li>
-                    <li>Categorize and organize their content</li>
-                    <li>Access a personal dashboard to manage their posts</li>
-                    <li>Upload and manage images related to their posts</li>
+                    <li>Save tools to your account</li>
+                    <li>Submit new tools (link, title, description, up to 3 categories and an image)</li>
+                    <li>Follow the review status of your submissions and fix rejected ones</li>
+                    <li>Manage your posts and delete your account from <Link className="text-pink" to="/account">/account</Link></li>
                 </ul>
             </section>
 
@@ -73,13 +74,21 @@ export default function Terms() {
                 </div>
 
                 <div>
-                    <h3 className="text-lg font-semibold text-pink">Image Upload Policy</h3>
+                    <h3 className="text-lg font-semibold text-pink">Images</h3>
                     <ul className="list-disc list-inside pl-4 marker:text-pink">
-                        <li>Images must be in supported formats (JPEG, PNG, WebP, GIF)</li>
-                        <li>File size limit: 5MB per image</li>
+                        <li>You can upload or paste any common image format up to 25 MB; it is resized and compressed in your browser before it is stored</li>
+                        <li>If you don't add one, the app can use the image the website itself provides</li>
                         <li>Images must comply with all content guidelines above</li>
-                        <li>We reserve the right to remove inappropriate images</li>
                         <li>You retain ownership of your images but grant us license to display them</li>
+                    </ul>
+                </div>
+
+                <div>
+                    <h3 className="text-lg font-semibold text-pink">Limits</h3>
+                    <ul className="list-disc list-inside pl-4 marker:text-pink">
+                        <li>You can have up to 5 posts waiting for review at the same time</li>
+                        <li>Each post can have up to 3 categories</li>
+                        <li>Each link can only be on Utools once</li>
                     </ul>
                 </div>
             </section>
@@ -88,12 +97,13 @@ export default function Terms() {
                 <h2 className="text-2xl">4. Content Moderation and Enforcement</h2>
 
                 <div>
-                    <h3 className="text-lg font-semibold text-pink">Moderation Process</h3>
+                    <h3 className="text-lg font-semibold text-pink">Review Before Publishing</h3>
                     <ul className="list-disc list-inside pl-4 marker:text-pink">
-                        <li>All submitted content may be subject to review and moderation</li>
-                        <li>We reserve the right to remove content that violates these terms</li>
-                        <li>Content decisions are made at our sole discretion</li>
-                        <li>We may moderate content before or after publication</li>
+                        <li>Every submission is reviewed by the admin before it appears on Utools</li>
+                        <li>A submission can be approved or rejected; a rejection always comes with a reason, which you can see on <Link className="text-pink" to="/account">/account</Link></li>
+                        <li>You can fix a rejected post and resubmit it: it goes back to review</li>
+                        <li>Editing a published post also sends it back to review</li>
+                        <li>The admin may correct, feature, unpublish or delete any post, at their discretion</li>
                     </ul>
                 </div>
 
@@ -146,15 +156,15 @@ export default function Terms() {
 
             <section className="flex flex-col gap-4">
                 <h2 className="text-2xl">6. Privacy and Data Protection</h2>
-                <p>Your privacy is important to us. Our data collection and usage practices are detailed in our <a className="text-pink" href="/privacy">Privacy Policy</a>. By using our service, you also agree to our privacy practices.</p>
+                <p>Your privacy is important to us. Our data collection and usage practices are detailed in our <Link className="text-pink" to="/privacy">Privacy Policy</Link>. By using our service, you also agree to our privacy practices.</p>
                 
                 <div>
                     <h3 className="text-lg font-semibold text-pink">Key Privacy Points</h3>
                     <ul className="list-disc list-inside pl-4 marker:text-pink">
-                        <li>We collect minimal necessary data for service operation</li>
-                        <li>We use Vercel Analytics to improve our service</li>
+                        <li>We only store what the service needs: your account, your posts and your saved tools</li>
+                        <li>We use Vercel Web Analytics, without cookies, to understand usage in aggregate</li>
                         <li>We do not sell your personal data to third parties</li>
-                        <li>You can request data deletion at any time</li>
+                        <li>You can delete your account and all your data yourself, at any time</li>
                     </ul>
                 </div>
             </section>
@@ -211,9 +221,9 @@ export default function Terms() {
                 <div>
                     <h3 className="text-lg font-semibold text-pink">Termination by You</h3>
                     <ul className="list-disc list-inside pl-4 marker:text-pink">
-                        <li>You may delete your account at any time</li>
-                        <li>Account deletion will permanently remove your data</li>
-                        <li>You should download any content you wish to keep before deletion</li>
+                        <li>You may delete your account at any time from <Link className="text-pink" to="/account">/account</Link></li>
+                        <li>Deletion is immediate and permanent: your account, all your posts (including published ones), their images and your saved tools are removed</li>
+                        <li>Copy anything you want to keep before deleting your account</li>
                     </ul>
                 </div>
 
@@ -239,12 +249,7 @@ export default function Terms() {
 
             <section className="flex flex-col gap-4">
                 <h2 className="text-2xl">10. Changes to Terms</h2>
-                <p>We may modify these Terms of Service from time to time. Changes will be effective when posted on this page. Significant changes will be communicated through:</p>
-                <ul className="list-disc list-inside pl-4 marker:text-pink">
-                    <li>Email notification to registered users</li>
-                    <li>Prominent notice on our platform</li>
-                    <li>Updated "Last modified" date below</li>
-                </ul>
+                <p>We may modify these Terms of Service from time to time. Changes are effective when posted on this page, and the date at the top is updated.</p>
                 <p>Continued use of our service after changes constitutes acceptance of the new terms.</p>
             </section>
 
@@ -265,10 +270,8 @@ export default function Terms() {
                     <li>Email: <a className="text-pink" href="mailto:tonnigt22@gmail.com">tonnigt22@gmail.com</a></li>
                     <li>Website: <a className="text-pink" href="https://utools.tonygt.dev/">https://utools.tonygt.dev/</a></li>
                 </ul>
-                <p>We will respond to inquiries within 48 hours during business days.</p>
             </section>
 
-            <p className="text-sm text-gray-50/80">Last updated: September 8, 2025</p>
         </main>
     );
 }
